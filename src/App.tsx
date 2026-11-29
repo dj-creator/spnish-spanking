@@ -8,6 +8,8 @@ import Conjugate from './pages/Conjugate'
 import Videos from './pages/Videos'
 import Translate from './pages/Translate'
 import Songs from './pages/Songs'
+import Diary from './pages/Diary'
+import Workbook from './pages/Workbook'
 
 function LessonRoute() {
   const { id } = useParams()
@@ -29,6 +31,8 @@ export default function App() {
           <Route path="conjugar/:verb" element={<Conjugate />} />
           <Route path="videos" element={<Videos />} />
           <Route path="traductor" element={<Translate />} />
+          <Route path="diario" element={<Diary />} />
+          <Route path="cuaderno" element={<Workbook />} />
           <Route path="canciones" element={<Songs />} />
           <Route path="canciones/:id" element={<Songs />} />
           <Route path="*" element={<Home />} />

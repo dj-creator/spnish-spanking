@@ -11,11 +11,28 @@ export type Progress = {
   /** Words added to flashcards from the full dictionary (not from a lesson) */
   extra: Record<string, { es: string; en: string }>
   recent: string[]
+  /** Daily log: active study time and the daily workbook, keyed by local date (YYYY-MM-DD) */
+  days: Record<string, DayLog>
 }
+
+export type WorkbookState = {
+  /** Items answered correctly (eventually) */
+  solved: number[]
+  /** Items answered correctly on the first try */
+  firstTry: number[]
+  /** Items answered wrong at least once */
+  missed: number[]
+  done: boolean
+}
+
+export type DayLog = { seconds: number; wb?: WorkbookState }
+
+/** 15 minutes of active study a day */
+export const GOAL_SECONDS = 15 * 60
 
 const KEY = 'spnish-spanking:progress:v1'
 
-const empty: Progress = { completed: {}, xp: 0, streak: { count: 0, lastDay: null }, cards: {}, videos: [], extra: {}, recent: [] }
+const empty: Progress = { completed: {}, xp: 0, streak: { count: 0, lastDay: null }, cards: {}, videos: [], extra: {}, recent: [], days: {} }
 
 function load(): Progress {
   try {
@@ -130,6 +147,50 @@ export function removeRecent(word: string) {
 
 export function clearRecent() {
   save({ ...state, recent: [] })
+}
+
+export function dayKey(d = new Date()): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+/** A day counts toward the streak when both the time goal and the workbook are done. */
+export function qualifies(day: DayLog | undefined): boolean {
+  return !!day && day.seconds >= GOAL_SECONDS && !!day.wb?.done
+}
+
+export function streakStats(days: Record<string, DayLog>): { current: number; best: number; total: number } {
+  const keys = Object.keys(days).filter((k) => qualifies(days[k])).sort()
+  const total = keys.length
+  // best run of consecutive days
+  let best = 0
+  let run = 0
+  let prev: Date | null = null
+  for (const k of keys) {
+    const d = new Date(`${k}T12:00:00`)
+    run = prev && Math.round((d.getTime() - prev.getTime()) / 86400000) === 1 ? run + 1 : 1
+    best = Math.max(best, run)
+    prev = d
+  }
+  // current run: today if it's done, otherwise counting back from yesterday (today is still open)
+  let current = 0
+  const cursor = new Date()
+  if (!qualifies(days[dayKey(cursor)])) cursor.setDate(cursor.getDate() - 1)
+  while (qualifies(days[dayKey(cursor)])) {
+    current++
+    cursor.setDate(cursor.getDate() - 1)
+  }
+  return { current, best, total }
+}
+
+export function addActiveSeconds(n: number) {
+  const k = dayKey()
+  const day = state.days[k] ?? { seconds: 0 }
+  save({ ...state, days: { ...state.days, [k]: { ...day, seconds: day.seconds + n } } })
+}
+
+export function saveWorkbook(date: string, wb: WorkbookState, xpBonus = 0) {
+  const day = state.days[date] ?? { seconds: 0 }
+  save({ ...state, xp: state.xp + xpBonus, days: { ...state.days, [date]: { ...day, wb } } })
 }
 
 export function addXp(points: number) {

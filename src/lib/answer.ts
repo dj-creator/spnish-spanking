@@ -10,9 +10,10 @@ export function normalize(s: string, keepAccents = true): string {
     .trim()
 }
 
-/** Strip a leading article so "taco" matches "el taco" when asking English -> Spanish */
+/** Strip a leading article so "taco" matches "el taco" when asking English -> Spanish,
+ *  and a leading subject pronoun, since Spanish usually drops it ("Me llamo Ana" = "Yo me llamo Ana"). */
 function stripArticle(s: string): string {
-  return s.replace(/^(el|la|los|las|un|una|the|a|an|to) /, '')
+  return s.replace(/^(el|la|los|las|un|una|the|a|an|to) /, '').replace(/^(yo|tu|tú|el|él|ella|usted|nosotros|nosotras|ustedes|ellos|ellas) /, '')
 }
 
 export type Verdict = 'correct' | 'accent' | 'wrong'

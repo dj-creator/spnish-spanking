@@ -1,11 +1,12 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import PapelPicado from './PapelPicado'
-import { dueCards, useProgress } from '../lib/progress'
+import { dueCards, streakStats, useProgress } from '../lib/progress'
 import ThemeToggle from './ThemeToggle'
 import SoundToggle from './SoundToggle'
 
 const links = [
   { to: '/', label: 'Aprender', icon: '🌮', end: true },
+  { to: '/diario', label: 'Diario', icon: '📅' },
   { to: '/traductor', label: 'Traductor', icon: '💬' },
   { to: '/repasar', label: 'Repasar', icon: '🃏' },
   { to: '/diccionario', label: 'Diccionario', icon: '📖' },
@@ -29,7 +30,7 @@ export default function Layout() {
             <small>Español de México</small>
           </NavLink>
           <div className="stats" aria-label="Your progress">
-            <span title="Racha (days in a row)">🔥 {p.streak.count}</span>
+            <span title="Racha: days in a row with 15 minutes of study and the daily workbook">🔥 {streakStats(p.days).current}</span>
             <span title="Experience points">⭐ {p.xp}</span>
             <SoundToggle />
             <ThemeToggle />

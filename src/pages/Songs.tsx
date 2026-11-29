@@ -10,6 +10,7 @@ import { buildSongQuiz, type QuizQuestion } from '../lib/songQuiz'
 import { addToFlashcards, addXp } from '../lib/progress'
 import { wordId } from '../data/course'
 import { playCorrect, playWrong } from '../lib/sounds'
+import { setMediaPlaying } from '../lib/activity'
 
 // Artists to get started (Mexican and Mexico-loved). Search only: the lyrics come from LRCLIB.
 const STARTERS = ['Natalia Lafourcade', 'Juan Gabriel', 'Café Tacvba', 'Vicente Fernández', 'Maná', 'Luis Miguel', 'Carin León', 'Julieta Venegas', 'Los Ángeles Azules', 'Selena']
@@ -306,6 +307,7 @@ function SongPlayer({ id }: { id: number }) {
           events: {
             onStateChange: (e) => {
               setPlaying(e.data === 1)
+              setMediaPlaying(e.data === 1) // listening to a song counts as study time
               if (e.data === 0) setEnded(true) // 0 = the video finished
               if (e.data === 1) setEnded(false)
             },
@@ -315,6 +317,7 @@ function SongPlayer({ id }: { id: number }) {
       .catch((e) => setLinkError(e.message))
     return () => {
       cancelled = true
+      setMediaPlaying(false)
       playerRef.current?.destroy()
       playerRef.current = null
     }

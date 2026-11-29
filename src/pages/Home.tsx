@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { course } from '../data/course'
-import { dueCards, useProgress } from '../lib/progress'
+import { dayKey, dueCards, GOAL_SECONDS, qualifies, useProgress } from '../lib/progress'
 
 export default function Home() {
   const p = useProgress()
@@ -8,8 +8,22 @@ export default function Home() {
   const flat = course.flatMap((u) => u.lessons)
   const nextLesson = flat.find((l) => !p.completed[l.id])
 
+  const today = p.days[dayKey()]
+  const mins = Math.floor((today?.seconds ?? 0) / 60)
+  const wbDone = !!today?.wb?.done
+
   return (
     <div className="home">
+      <Link to={qualifies(today) ? '/diario' : wbDone ? '/diario' : '/cuaderno'} className={`card daily-card ${qualifies(today) ? 'complete' : ''}`}>
+        <span className="daily-title">{qualifies(today) ? '🔥 ¡Día completo!' : '📅 Tu tarea de hoy'}</span>
+        <span className="daily-items">
+          <span className={wbDone ? 'ok' : ''}>{wbDone ? '✓' : '○'} 📓 Cuaderno</span>
+          <span className={(today?.seconds ?? 0) >= GOAL_SECONDS ? 'ok' : ''}>
+            {(today?.seconds ?? 0) >= GOAL_SECONDS ? '✓' : '○'} ⏱ {Math.min(mins, 15)}/15 min
+          </span>
+        </span>
+        <span className="daily-go" aria-hidden="true">→</span>
+      </Link>
       <section className="hero card">
         <div>
           <h1>¡Bienvenido!</h1>
