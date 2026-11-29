@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { formatTime, getLyrics, parseLrc, searchLyrics, type Line, type LyricsResult } from '../lib/lyrics'
 import { loadYouTubeApi, parseYouTubeId, type YTPlayer } from '../lib/youtube'
@@ -27,6 +27,22 @@ function storeSaved(list: Saved[]) {
     /* storage unavailable */
   }
 }
+function readPref<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key)
+    return raw === null ? fallback : (JSON.parse(raw) as T)
+  } catch {
+    return fallback
+  }
+}
+function writePref(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    /* storage unavailable */
+  }
+}
+
 function upsertSaved(song: Saved) {
   const list = [song, ...loadSaved().filter((s) => s.id !== song.id)].slice(0, 30)
   storeSaved(list)
@@ -168,15 +184,21 @@ function SongPlayer({ id }: { id: number }) {
   const [linkError, setLinkError] = useState('')
   const [time, setTime] = useState(0)
   const [playing, setPlaying] = useState(false)
-  const [showEnglish, setShowEnglish] = useState(false)
-  const [english, setEnglish] = useState<Record<number, string>>({})
+  const [showEnglish, setShowEnglishState] = useState(() => readPref('spnish-spanking:song-english', true))
+  const setShowEnglish = (v: boolean) => {
+    setShowEnglishState(v)
+    writePref('spnish-spanking:song-english', v)
+  }
+  // English for each distinct Spanish line (a chorus is translated once), cached per song on this device.
+  const [english, setEnglish] = useState<Record<string, string>>(() => readPref(`spnish-spanking:song-en:${id}`, {}))
+  const [englishError, setEnglishError] = useState('')
   const [dict, setDict] = useState<DictData | null>(null)
   const [word, setWord] = useState<string | null>(null)
 
   const playerRef = useRef<YTPlayer | null>(null)
   const holderRef = useRef<HTMLDivElement | null>(null)
   const listRef = useRef<HTMLOListElement | null>(null)
-  const pending = useRef(new Set<number>())
+  const pending = useRef(new Set<string>())
 
   useEffect(() => {
     getLyrics(id)
@@ -241,23 +263,70 @@ function SongPlayer({ id }: { id: number }) {
     list.scrollTo({ top: target, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   }, [active])
 
-  // English for the current line and the next two, fetched only when the toggle is on.
-  const translateLine = useCallback(
-    (i: number) => {
-      const text = synced ? lines[i]?.text : undefined
-      if (!text || english[i] !== undefined || pending.current.has(i)) return
-      pending.current.add(i)
-      toEnglish(text)
-        .then((en) => setEnglish((m) => ({ ...m, [i]: en })))
-        .catch(() => setEnglish((m) => ({ ...m, [i]: '' })))
-        .finally(() => pending.current.delete(i))
-    },
-    [lines, synced, english],
+  // Every lyric line as plain text, timed or not.
+  const texts: string[] = useMemo(
+    () => (synced ? lines.map((l) => l.text) : (song?.plainLyrics ?? '').split('\n')).map((t) => t.trim()),
+    [synced, lines, song],
   )
+
+  // Translate the whole song into English, starting from where the song is now, three lines at a time.
+  const activeRef = useRef(active)
+  activeRef.current = active
+  // The workers below read translations through this ref so they always see the latest ones.
+  const englishRef = useRef(english)
+  englishRef.current = english
   useEffect(() => {
-    if (!showEnglish || !synced) return
-    for (const i of [Math.max(active, 0), active + 1, active + 2]) translateLine(i)
-  }, [showEnglish, active, synced, translateLine])
+    if (!showEnglish || !song || englishError) return
+    let stopped = false
+    const queue = () => {
+      const from = Math.max(activeRef.current, 0)
+      const order = [...texts.slice(from), ...texts.slice(0, from)]
+      return [...new Set(order)].filter((t) => /[\p{L}]/u.test(t) && englishRef.current[t] === undefined && !pending.current.has(t))
+    }
+    async function worker() {
+      while (!stopped) {
+        const next = queue()[0]
+        if (!next) return
+        pending.current.add(next)
+        try {
+          const en = await toEnglish(next)
+          englishRef.current = { ...englishRef.current, [next]: en }
+          if (!stopped) setEnglish((m) => ({ ...m, [next]: en }))
+        } catch (e) {
+          const msg = e instanceof Error ? e.message : ''
+          if (/today|reset|connection|reach/i.test(msg)) {
+            if (!stopped) setEnglishError(msg)
+            stopped = true
+          } else {
+            englishRef.current = { ...englishRef.current, [next]: '' }
+            if (!stopped) setEnglish((m) => ({ ...m, [next]: '' }))
+          }
+        } finally {
+          pending.current.delete(next)
+        }
+      }
+    }
+    worker()
+    worker()
+    worker()
+    return () => {
+      stopped = true
+    }
+  }, [showEnglish, song, texts, englishError])  
+
+  // Save translations so replaying the song costs nothing.
+  useEffect(() => {
+    writePref(`spnish-spanking:song-en:${id}`, english)
+  }, [english, id])
+
+  const totalCount = new Set(texts.filter((t) => /[\p{L}]/u.test(t))).size
+  const uniqueDone = new Set(texts.filter((t) => english[t] !== undefined && /[\p{L}]/u.test(t))).size
+
+  function englishFor(t: string) {
+    if (!showEnglish || !/[\p{L}]/u.test(t)) return null
+    const en = english[t]
+    return <p className="lyric-en" lang="en">{en === undefined ? '…' : en || '(no translation for this line)'}</p>
+  }
 
   function seekToLine(i: number) {
     const p = playerRef.current
@@ -345,15 +414,22 @@ function SongPlayer({ id }: { id: number }) {
                 <button className="btn" onClick={() => setOffset((o) => Math.round((o + 0.5) * 10) / 10)} title="Lyrics are late: show them sooner">+0.5 s</button>
               </div>
             )}
-            <label className="toggle">
-              <input type="checkbox" checked={showEnglish} onChange={(e) => setShowEnglish(e.target.checked)} />
-              English
-            </label>
             <button className="link-btn" onClick={() => setVideoId(undefined)}>Change video</button>
           </div>
           {synced && <p className="muted sync-tip">Lyrics off? Use −/+ until the highlight matches the singer. Tap any line to jump there.</p>}
         </div>
       )}
+
+      <div className="lyrics-bar">
+        <label className="toggle">
+          <input type="checkbox" checked={showEnglish} onChange={(e) => setShowEnglish(e.target.checked)} />
+          Mostrar inglés
+        </label>
+        {showEnglish && !englishError && uniqueDone < totalCount && (
+          <span className="muted">Traduciendo… {uniqueDone}/{totalCount}</span>
+        )}
+      </div>
+      {showEnglish && englishError && <p className="card error">{englishError} The lines already translated stay.</p>}
 
       {synced ? (
         <ol className="lyrics" ref={listRef} aria-label="Lyrics">
@@ -366,9 +442,7 @@ function SongPlayer({ id }: { id: number }) {
                 <p className="lyric-es" lang="es">
                   {l.text ? <Words text={l.text} onWord={setWord} /> : <span className="muted">♪</span>}
                 </p>
-                {showEnglish && l.text && (i <= active + 2 || english[i]) && (
-                  <p className="lyric-en">{english[i] === undefined ? '…' : english[i] || '(translation unavailable)'}</p>
-                )}
+                {englishFor(l.text)}
               </div>
             </li>
           ))}
@@ -376,9 +450,12 @@ function SongPlayer({ id }: { id: number }) {
       ) : (
         <section className="card">
           <p className="muted">These lyrics have no timing, so they won’t follow the music. Tap a word to look it up.</p>
-          <div className="plain-lyrics" lang="es">
+          <div className="plain-lyrics">
             {(song.plainLyrics ?? '').split('\n').map((l, i) => (
-              <p key={i}>{l ? <Words text={l} onWord={setWord} /> : ' '}</p>
+              <div key={i} className="plain-line">
+                <p lang="es">{l ? <Words text={l} onWord={setWord} /> : '\u00a0'}</p>
+                {englishFor(l.trim())}
+              </div>
             ))}
           </div>
         </section>

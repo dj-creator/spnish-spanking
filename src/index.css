@@ -901,3 +901,9 @@ form.row .search { flex: 1; margin-bottom: 0; }
 @media (prefers-reduced-motion: reduce) {
   .lyric, .lyric-es { transition: none; }
 }
+.lyrics-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 8px; }
+.lyrics-bar .muted { font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.lyric.active .lyric-en { color: var(--ink); opacity: 0.8; }
+.plain-line { margin-bottom: 8px; }
+.plain-line p { margin: 0; }
+.plain-line .lyric-en { font-weight: 400; }
