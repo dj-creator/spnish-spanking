@@ -1,5 +1,6 @@
 // Decorative papel picado banner: original geometric cut-paper flags drawn in SVG.
-const COLORS = ['var(--rosa)', 'var(--amarillo)', 'var(--verde)', 'var(--azul)', 'var(--naranja)', 'var(--morado)']
+// The colors of the Mexican flag: verde, blanco, rojo.
+const COLORS = ['var(--mx-verde)', 'var(--mx-blanco)', 'var(--mx-rojo)']
 
 function Flag({ color, variant }: { color: string; variant: number }) {
   // Each flag is a rectangle with a scalloped bottom and a few cut-out shapes.
@@ -31,6 +32,8 @@ function Flag({ color, variant }: { color: string; variant: number }) {
       <path
         d="M0 0 H60 V58 Q55 66 50 58 Q45 66 40 58 Q35 66 30 58 Q25 66 20 58 Q15 66 10 58 Q5 66 0 58 Z"
         fill={color}
+        stroke="var(--flag-edge)"
+        strokeWidth="1"
         mask={`url(#cut-${variant})`}
       />
     </svg>

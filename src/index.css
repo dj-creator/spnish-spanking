@@ -20,6 +20,11 @@
   --bad-bg: #ffe2e2;
   --bad-ink: #a3142c;
   --shadow: 0 2px 0 var(--line);
+  /* Mexican flag */
+  --mx-verde: #006847;
+  --mx-blanco: #ffffff;
+  --mx-rojo: #ce1126;
+  --flag-edge: #b9a27f;
   --radius: 18px;
   color-scheme: light;
 }
@@ -42,6 +47,8 @@
     --azul: #6b9bff;
     --verde: #2fcf8c;
     --morado: #c37be0;
+    --mx-blanco: #f4efe8;
+    --flag-edge: transparent;
     color-scheme: dark;
   }
 }
@@ -62,6 +69,8 @@
   --azul: #6b9bff;
   --verde: #2fcf8c;
   --morado: #c37be0;
+  --mx-blanco: #f4efe8;
+  --flag-edge: transparent;
   color-scheme: dark;
 }
 
@@ -105,6 +114,7 @@ button:disabled { cursor: default; }
   z-index: 10;
 }
 .papel-picado {
+  background: var(--surface-2);
   position: relative;
   display: flex;
   justify-content: space-between;
@@ -165,7 +175,19 @@ button:disabled { cursor: default; }
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
-.stats { display: flex; gap: 12px; font-weight: 800; white-space: nowrap; }
+.stats { display: flex; gap: 12px; align-items: center; font-weight: 800; white-space: nowrap; }
+.theme-toggle {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  background: var(--surface-2);
+  font-size: 1.1rem;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+}
+.theme-toggle:hover { border-color: var(--azul); }
 
 .nav {
   max-width: 980px;

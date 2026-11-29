@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import PapelPicado from './PapelPicado'
 import { dueCards, useProgress } from '../lib/progress'
+import ThemeToggle from './ThemeToggle'
 
 const links = [
   { to: '/', label: 'Aprender', icon: '🌮', end: true },
@@ -27,6 +28,7 @@ export default function Layout() {
           <div className="stats" aria-label="Your progress">
             <span title="Racha (days in a row)">🔥 {p.streak.count}</span>
             <span title="Experience points">⭐ {p.xp}</span>
+            <ThemeToggle />
           </div>
         </div>
         <nav className="nav">
@@ -42,10 +44,6 @@ export default function Layout() {
       <main className="main">
         <Outlet />
       </main>
-      <footer className="footer">
-        Hecho con 💚🤍❤️ · Course format inspired by{' '}
-        <a href="https://github.com/LibreLingo/LibreLingo" target="_blank" rel="noreferrer">LibreLingo</a>
-      </footer>
     </div>
   )
 }
