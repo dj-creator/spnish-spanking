@@ -13,7 +13,11 @@ export type Progress = {
   recent: string[]
   /** Daily log: active study time and the daily workbook, keyed by local date (YYYY-MM-DD) */
   days: Record<string, DayLog>
+  /** Conjugation course progress by unit id */
+  conj: Record<string, ConjProgress>
 }
+
+export type ConjProgress = { read?: boolean; sheet?: boolean; quizBest?: number }
 
 export type WorkbookState = {
   /** Items answered correctly (eventually) */
@@ -32,7 +36,7 @@ export const GOAL_SECONDS = 15 * 60
 
 const KEY = 'spnish-spanking:progress:v1'
 
-const empty: Progress = { completed: {}, xp: 0, streak: { count: 0, lastDay: null }, cards: {}, videos: [], extra: {}, recent: [], days: {} }
+const empty: Progress = { completed: {}, xp: 0, streak: { count: 0, lastDay: null }, cards: {}, videos: [], extra: {}, recent: [], days: {}, conj: {} }
 
 function load(): Progress {
   try {
@@ -191,6 +195,18 @@ export function addActiveSeconds(n: number) {
 export function saveWorkbook(date: string, wb: WorkbookState, xpBonus = 0) {
   const day = state.days[date] ?? { seconds: 0 }
   save({ ...state, xp: state.xp + xpBonus, days: { ...state.days, [date]: { ...day, wb } } })
+}
+
+export function updateConj(unitId: string, patch: ConjProgress, xp = 0) {
+  const cur = state.conj?.[unitId] ?? {}
+  const next = { ...cur, ...patch }
+  if (patch.quizBest !== undefined) next.quizBest = Math.max(patch.quizBest, cur.quizBest ?? 0)
+  save({ ...state, xp: state.xp + xp, conj: { ...(state.conj ?? {}), [unitId]: next } })
+}
+
+/** A unit is complete when its quiz score reaches 80%. */
+export function unitComplete(p: ConjProgress | undefined): boolean {
+  return (p?.quizBest ?? 0) >= 80
 }
 
 export function addXp(points: number) {

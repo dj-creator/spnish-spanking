@@ -10,6 +10,7 @@ import Translate from './pages/Translate'
 import Songs from './pages/Songs'
 import Diary from './pages/Diary'
 import Workbook from './pages/Workbook'
+import { ConjCourseHome, ConjReview, ConjUnitPage } from './pages/ConjCourse'
 
 function LessonRoute() {
   const { id } = useParams()
@@ -28,6 +29,10 @@ export default function App() {
           <Route path="diccionario" element={<Dictionary />} />
           <Route path="diccionario/:word" element={<Dictionary />} />
           <Route path="conjugar" element={<Conjugate />} />
+          <Route path="conjugar/curso" element={<ConjCourseHome />} />
+          <Route path="conjugar/curso/:unit" element={<ConjUnitPage />} />
+          <Route path="conjugar/curso/:unit/:view" element={<ConjUnitPage />} />
+          <Route path="conjugar/repaso" element={<ConjReview />} />
           <Route path="conjugar/:verb" element={<Conjugate />} />
           <Route path="videos" element={<Videos />} />
           <Route path="traductor" element={<Translate />} />

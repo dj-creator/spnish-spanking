@@ -3,12 +3,15 @@
 
 export const persons = ['yo', 'tú', 'él / ella / usted', 'nosotros', 'ellos / ustedes'] as const
 
-export type TenseId = 'presente' | 'preterito' | 'imperfecto' | 'futuro' | 'condicional' | 'subjuntivo'
+export type TenseId = 'presente' | 'progresivo' | 'preterito' | 'imperfecto' | 'perfecto' | 'futuro' | 'irA' | 'condicional' | 'subjuntivo'
 
 export const tenses: { id: TenseId; name: string; en: string; tip: string }[] = [
   { id: 'presente', name: 'Presente', en: 'Present', tip: 'Things happening now or regularly: “Como tacos.” I eat tacos.' },
+  { id: 'progresivo', name: 'Presente progresivo', en: 'Present progressive (am -ing)', tip: 'Happening right now: “Estoy comiendo.” I’m eating. Mexicans use it a lot.' },
   { id: 'preterito', name: 'Pretérito', en: 'Preterite (simple past)', tip: 'Finished actions: “Ayer comí tacos.” Yesterday I ate tacos.' },
   { id: 'imperfecto', name: 'Imperfecto', en: 'Imperfect (used to / was -ing)', tip: 'Background or habits in the past: “De niño comía tacos.” As a kid I used to eat tacos.' },
+  { id: 'perfecto', name: 'Presente perfecto', en: 'Present perfect (have done)', tip: '“¿Ya has comido?” Have you eaten yet? In Mexico the pretérito is often used instead: “¿Ya comiste?”' },
+  { id: 'irA', name: 'Futuro con “ir a”', en: 'Going to (near future)', tip: 'The everyday Mexican future: “Voy a comer.” I’m going to eat.' },
   { id: 'futuro', name: 'Futuro', en: 'Future', tip: 'Will do. In everyday Mexican Spanish “voy a + verb” is more common: “Voy a comer.”' },
   { id: 'condicional', name: 'Condicional', en: 'Conditional', tip: 'Would do: “¿Me podría ayudar?” Could you help me? (super polite in Mexico).' },
   { id: 'subjuntivo', name: 'Subjuntivo presente', en: 'Present subjunctive', tip: 'Wishes, doubts, requests: “Quiero que comas.” I want you to eat.' },
@@ -96,6 +99,13 @@ export const verbs: VerbDef[] = [
   { inf: 'cocinar', en: 'to cook' },
   { inf: 'comprar', en: 'to buy' },
   { inf: 'necesitar', en: 'to need' },
+  { inf: 'beber', en: 'to drink', mx: 'Everyday Mexican Spanish usually says “tomar” for drinking.' },
+  { inf: 'abrir', en: 'to open' },
+  { inf: 'correr', en: 'to run' },
+  { inf: 'vender', en: 'to sell' },
+  { inf: 'subir', en: 'to go up / to get on', mx: '“Subirse al camión” = to get on the bus.' },
+  { inf: 'esperar', en: 'to wait / to hope' },
+  { inf: 'viajar', en: 'to travel' },
 ]
 
 const ENDINGS = {
@@ -149,7 +159,43 @@ function spellBeforeE(stem: string): string {
   return stem
 }
 
+// Past participles that don't follow -ado / -ido.
+const IRREGULAR_PARTICIPLES: Record<string, string> = {
+  hacer: 'hecho', decir: 'dicho', ver: 'visto', poner: 'puesto', escribir: 'escrito', volver: 'vuelto',
+  abrir: 'abierto', romper: 'roto', morir: 'muerto', cubrir: 'cubierto', resolver: 'resuelto', devolver: 'devuelto',
+}
+
+/** Past participle: hablado, comido, vivido (hecho, dicho… for irregular verbs). */
+export function participle(v: VerbDef): string {
+  const inf = v.inf
+  if (IRREGULAR_PARTICIPLES[inf]) return IRREGULAR_PARTICIPLES[inf]
+  const stem = inf.slice(0, -2)
+  if (inf.endsWith('ar')) return stem + 'ado'
+  // leer -> leído, traer -> traído (accent when the stem ends in a vowel)
+  return /[aeo]$/.test(stem) ? stem + 'ído' : stem + 'ido'
+}
+
+/** Gerund: hablando, comiendo, viviendo (pidiendo, durmiendo, leyendo…). */
+export function gerund(v: VerbDef): string {
+  const inf = v.inf
+  const special: Record<string, string> = { ir: 'yendo', poder: 'pudiendo', decir: 'diciendo', venir: 'viniendo', ser: 'siendo', ver: 'viendo' }
+  if (special[inf]) return special[inf]
+  const type = inf.slice(-2)
+  let stem = inf.slice(0, -2)
+  if (type === 'ar') return stem + 'ando'
+  if (/[aeou]$/.test(stem)) return stem + 'yendo' // leer -> leyendo, traer -> trayendo
+  if (type === 'ir' && v.stem) stem = weakStem(stem, v.stem) // pedir -> pidiendo, dormir -> durmiendo
+  return stem + 'iendo'
+}
+
+const ESTAR = ['estoy', 'estás', 'está', 'estamos', 'están']
+const HABER = ['he', 'has', 'ha', 'hemos', 'han']
+const IR = ['voy a', 'vas a', 'va a', 'vamos a', 'van a']
+
 export function conjugate(v: VerbDef, tense: TenseId): string[] {
+  if (tense === 'progresivo') return ESTAR.map((a) => `${a} ${gerund(v)}`)
+  if (tense === 'perfecto') return HABER.map((a) => `${a} ${participle(v)}`)
+  if (tense === 'irA') return IR.map((a) => `${a} ${v.inf}`)
   const override = v.forms?.[tense]
   if (override) return override
 

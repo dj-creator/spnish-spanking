@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { conjugate, findVerb, guessVerb, persons, tenses, verbs } from '../data/verbs'
 import SpeakButton from '../components/SpeakButton'
+import { ConjTabs } from './ConjCourse'
 
 export default function Conjugate() {
   const { verb: param } = useParams()
@@ -11,6 +12,13 @@ export default function Conjugate() {
 
   return (
     <div>
+      <ConjTabs />
+      <Link to="/conjugar/curso" className="card course-promo">
+        <span>
+          🎓 <strong>Curso de conjugación</strong> · 13 units with English explanations, worksheets and quizzes
+        </span>
+        <span aria-hidden="true">→</span>
+      </Link>
       <h1>Conjugador</h1>
       <p className="muted">
         Every tense, Mexican style: we use <strong>ustedes</strong> for all plural “you”, so there is no vosotros.
