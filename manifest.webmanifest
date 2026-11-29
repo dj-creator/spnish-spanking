@@ -1,0 +1,13 @@
+{
+  "name": "Spnish Spanking · Español de México",
+  "short_name": "Spnish Spanking",
+  "description": "Learn Mexican Spanish: lessons, flashcards, dictionary and verb conjugation.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fff8ec",
+  "theme_color": "#e4007c",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
