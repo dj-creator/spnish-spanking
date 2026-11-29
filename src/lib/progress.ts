@@ -29,7 +29,12 @@ export type WorkbookState = {
   done: boolean
 }
 
-export type DayLog = { seconds: number; wb?: WorkbookState }
+export type DayLog = {
+  seconds: number
+  wb?: WorkbookState
+  /** Finished a conjugation worksheet or scored 80%+ on a conjugation quiz this day */
+  conj?: boolean
+}
 
 
 
@@ -156,9 +161,17 @@ export function dayKey(d = new Date()): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-/** A day counts toward the streak when the daily workbook is done. */
+/** A day counts toward the streak when the daily workbook AND a conjugation lesson are done. */
 export function qualifies(day: DayLog | undefined): boolean {
-  return !!day?.wb?.done
+  return !!day?.wb?.done && !!day.conj
+}
+
+/** Record today's conjugation practice (a finished worksheet or a quiz at 80%+). */
+export function markConjDay() {
+  const k = dayKey()
+  const day = state.days[k] ?? { seconds: 0 }
+  if (day.conj) return
+  save({ ...state, days: { ...state.days, [k]: { ...day, conj: true } } })
 }
 
 export function streakStats(days: Record<string, DayLog>): { current: number; best: number; total: number } {
@@ -201,6 +214,7 @@ export function updateConj(unitId: string, patch: ConjProgress, xp = 0) {
   const next = { ...cur, ...patch }
   if (patch.quizBest !== undefined) next.quizBest = Math.max(patch.quizBest, cur.quizBest ?? 0)
   save({ ...state, xp: state.xp + xp, conj: { ...(state.conj ?? {}), [unitId]: next } })
+  if (patch.sheet || (patch.quizBest ?? 0) >= 80) markConjDay()
 }
 
 /** A unit is complete when its quiz score reaches 80%. */

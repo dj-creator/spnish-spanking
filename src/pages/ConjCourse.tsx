@@ -3,7 +3,7 @@ import { Link, NavLink, useParams } from 'react-router-dom'
 import { conjCourse, findUnit, type ConjUnit } from '../data/conjCourse'
 import { conjugate, findVerb, persons } from '../data/verbs'
 import { buildQuiz, buildWorksheet, PERSON_SHORT, tenseName, type QuizQ, type SheetItem } from '../lib/conjPractice'
-import { unitComplete, updateConj, useProgress } from '../lib/progress'
+import { markConjDay, unitComplete, updateConj, useProgress } from '../lib/progress'
 import { playCorrect, playWrong } from '../lib/sounds'
 import { speak } from '../lib/speech'
 import SpeakButton from '../components/SpeakButton'
@@ -259,6 +259,7 @@ function Worksheet({ unit }: { unit: ConjUnit }) {
           <p>
             <strong>📝 ¡Hoja terminada!</strong> {firstTry}/{totalBlanks} right on the first try. +5 ⭐
           </p>
+          <p>🔁 Today’s conjugation is done for your streak.</p>
           <div className="row">
             <Link className="btn btn-primary" to={`/conjugar/curso/${unit.id}/quiz`}>🎯 Tomar el quiz →</Link>
             <button
@@ -360,7 +361,8 @@ export function ConjQuiz({ units, onFinish, nextUnit }: { units: ConjUnit[]; onF
         <h2>
           {right} / {questions.length} · {pct}%
         </h2>
-        <p>{pass ? (units.length === 1 ? '¡Unidad completa! ¡Qué padre!' : '¡Excelente repaso!') : 'You need 80% to complete the unit. Review the lesson and try again.'}</p>
+        <p>{pass ? (units.length === 1 ? '¡Unidad completa! ¡Qué padre!' : '¡Excelente repaso!') : 'You need 80% to pass. Review the lesson and try again.'}</p>
+        <p className="muted">{pass ? '🔁 Today’s conjugation is done for your streak.' : 'Score 80% to count today’s conjugation toward your streak.'}</p>
         <div className="row center-row">
           <button
             className="btn"
@@ -494,7 +496,7 @@ export function ConjReview() {
           Todos los tiempos
         </button>
       </div>
-      <ConjQuiz key={scope + units.length} units={units} />
+      <ConjQuiz key={scope + units.length} units={units} onFinish={(pct) => pct >= 80 && markConjDay()} />
     </div>
   )
 }

@@ -14,11 +14,12 @@ export default function Home() {
 
   return (
     <div className="home">
-      <Link to={qualifies(today) ? '/diario' : wbDone ? '/diario' : '/cuaderno'} className={`card daily-card ${qualifies(today) ? 'complete' : ''}`}>
+      <Link to={qualifies(today) || wbDone ? '/diario' : '/cuaderno'} className={`card daily-card ${qualifies(today) ? 'complete' : ''}`}>
         <span className="daily-title">{qualifies(today) ? '🔥 ¡Día completo!' : '📅 Tu tarea de hoy'}</span>
         <span className="daily-items">
           <span className={wbDone ? 'ok' : ''}>{wbDone ? '✓' : '○'} 📓 Cuaderno</span>
-          <span>⏱ {mins} min hoy</span>
+          <span className={today?.conj ? 'ok' : ''}>{today?.conj ? '✓' : '○'} 🔁 Conjugación</span>
+          <span>⏱ {mins} min</span>
         </span>
         <span className="daily-go" aria-hidden="true">→</span>
       </Link>

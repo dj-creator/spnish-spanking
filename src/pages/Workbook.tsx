@@ -57,7 +57,13 @@ export default function Workbook() {
           <p>
             <strong>📓 ¡Cuaderno terminado!</strong> {wb.firstTry.length}/{items.length} right on the first try. +20 ⭐
           </p>
-          <p>🔥 Today counts toward your streak.</p>
+          {p.days[today]?.conj ? (
+            <p>🔥 Today counts toward your streak.</p>
+          ) : (
+            <p>
+              🔁 Now finish a <Link to="/conjugar/curso">conjugation lesson</Link> (a worksheet, or 80% on a quiz) to count today toward your streak.
+            </p>
+          )}
           <Link className="btn" to="/diario">📅 Ver mi calendario</Link>
         </div>
       )}

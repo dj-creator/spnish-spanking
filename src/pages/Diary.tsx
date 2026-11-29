@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { dayKey, qualifies, streakStats, useProgress, type DayLog } from '../lib/progress'
+import { dayKey, qualifies, streakStats, unitComplete, useProgress, type DayLog } from '../lib/progress'
+import { conjCourse } from '../data/conjCourse'
 
 const WEEKDAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'] // Monday first, as in Mexico
 
@@ -10,7 +11,7 @@ function minutes(sec: number) {
 
 function status(day: DayLog | undefined): 'done' | 'partial' | 'none' {
   if (qualifies(day)) return 'done'
-  if (day && (day.seconds >= 60 || (day.wb?.solved.length ?? 0) > 0)) return 'partial'
+  if (day && (day.seconds >= 60 || day.conj || (day.wb?.solved.length ?? 0) > 0)) return 'partial'
   return 'none'
 }
 
@@ -25,6 +26,8 @@ export default function Diary() {
   const secondsToday = today?.seconds ?? 0
   const wbDone = !!today?.wb?.done
   const wbSolved = today?.wb?.solved.length ?? 0
+  const conjDone = !!today?.conj
+  const nextUnit = conjCourse.find((u) => !unitComplete(p.conj?.[u.id])) ?? conjCourse[0]
 
   // Build the grid: blanks before the 1st, then each day of the month.
   const first = new Date(month.getFullYear(), month.getMonth(), 1)
@@ -58,9 +61,24 @@ export default function Diary() {
             </div>
             <span className={`goal-check ${wbDone ? 'on' : ''}`}>{wbDone ? '✓' : ''}</span>
           </div>
+          <div className="goal-row">
+            <span className="goal-icon" aria-hidden="true">🔁</span>
+            <div className="goal-body">
+              <p>
+                <strong>Lección de conjugación</strong>{' '}
+                <span className="muted">{conjDone ? 'terminada' : 'finish a worksheet, or score 80% on a quiz'}</span>
+              </p>
+              {!conjDone && (
+                <Link className="btn btn-primary" to={`/conjugar/curso/${nextUnit.id}`}>
+                  {nextUnit.emoji} {nextUnit.title}
+                </Link>
+              )}
+            </div>
+            <span className={`goal-check ${conjDone ? 'on' : ''}`}>{conjDone ? '✓' : ''}</span>
+          </div>
         </div>
         <p className={`today-verdict ${qualifies(today) ? 'ok' : ''}`}>
-          {qualifies(today) ? '🔥 ¡Día completo! Today counts toward your streak.' : 'Finish today’s cuaderno to count today toward your streak.'}
+          {qualifies(today) ? '🔥 ¡Día completo! Today counts toward your streak.' : 'Finish both to count today toward your streak.'}
         </p>
         <p className="muted small-note">⏱ {minutes(secondsToday)} min de estudio hoy</p>
       </section>
@@ -112,6 +130,7 @@ export default function Diary() {
         {sel ? (
           <ul>
             <li>⏱ {minutes(sel.seconds)} min de estudio</li>
+            <li>🔁 Conjugación: {sel.conj ? 'terminada' : 'no'}</li>
             <li>
               📓 Cuaderno: {sel.wb?.done ? `terminado · ${sel.wb.firstTry.length}/15 al primer intento` : sel.wb ? `${sel.wb.solved.length}/15` : 'no empezado'}
             </li>
