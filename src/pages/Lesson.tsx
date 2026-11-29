@@ -7,6 +7,7 @@ import { completeLesson } from '../lib/progress'
 import { speak } from '../lib/speech'
 import SpeakButton from '../components/SpeakButton'
 import AutoSpeak from '../components/AutoSpeak'
+import { playCorrect } from '../lib/sounds'
 
 type Feedback = { verdict: Verdict; correct: string } | null
 
@@ -76,6 +77,7 @@ export default function LessonPage() {
 
   function grade(verdict: Verdict, correct: string) {
     setFeedback({ verdict, correct })
+    if (verdict === 'correct') playCorrect()
     if (verdict === 'wrong') {
       setMistakes((m) => m + 1)
       // Practice it again at the end of the lesson.
@@ -222,7 +224,8 @@ function Pick({
               lang={toEnglish ? 'en' : 'es-MX'}
               onClick={() => {
                 setChosen(o)
-                if (!toEnglish) speak(o)
+                // Let the mariachi finish before the word is spoken.
+                if (!toEnglish) setTimeout(() => speak(o), o === ex.answer ? 900 : 0)
                 onGrade(o === ex.answer ? 'correct' : 'wrong', ex.answer)
               }}
             >

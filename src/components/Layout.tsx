@@ -2,6 +2,7 @@ import { NavLink, Outlet } from 'react-router-dom'
 import PapelPicado from './PapelPicado'
 import { dueCards, useProgress } from '../lib/progress'
 import ThemeToggle from './ThemeToggle'
+import SoundToggle from './SoundToggle'
 
 const links = [
   { to: '/', label: 'Aprender', icon: '🌮', end: true },
@@ -22,12 +23,15 @@ export default function Layout() {
         <PapelPicado />
         <div className="top-bar">
           <NavLink to="/" className="brand">
-            <span className="brand-mark">¡</span>Spnish Spanking<span className="brand-mark">!</span>
+            <span className="brand-name">
+              <span className="brand-mark">¡</span>Spnish Spanking<span className="brand-mark">!</span>
+            </span>
             <small>Español de México</small>
           </NavLink>
           <div className="stats" aria-label="Your progress">
             <span title="Racha (days in a row)">🔥 {p.streak.count}</span>
             <span title="Experience points">⭐ {p.xp}</span>
+            <SoundToggle />
             <ThemeToggle />
           </div>
         </div>

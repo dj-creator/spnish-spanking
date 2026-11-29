@@ -167,6 +167,8 @@ button:disabled { cursor: default; }
   gap: 2px 6px;
 }
 .brand-mark { color: var(--rosa); }
+.brand-name { white-space: nowrap; }
+.brand { min-width: 0; }
 .brand small {
   font-family: 'Nunito', sans-serif;
   font-weight: 700;
@@ -188,6 +190,11 @@ button:disabled { cursor: default; }
   place-items: center;
 }
 .theme-toggle:hover { border-color: var(--azul); }
+@media (max-width: 420px) {
+  .stats { gap: 6px; font-size: 0.9rem; }
+  .brand { font-size: 1.05rem; }
+  .theme-toggle { width: 36px; height: 36px; font-size: 1rem; }
+}
 
 .nav {
   max-width: 980px;
