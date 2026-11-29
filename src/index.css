@@ -756,3 +756,41 @@ form.row .search { flex: 1; margin-bottom: 0; }
 .other-es { font-weight: 800; color: var(--azul); }
 .other-en { color: var(--muted); font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .credits { font-size: 0.8rem; color: var(--muted); margin-top: 24px; }
+
+/* ---------- Translator ---------- */
+.notice { border-color: var(--amarillo); }
+.notice p { margin: 0; }
+.translate-form { display: grid; gap: 8px; }
+.translate-form textarea {
+  width: 100%;
+  font: inherit;
+  font-size: 1.15rem;
+  padding: 14px 16px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-2);
+  color: var(--ink);
+  resize: vertical;
+  min-height: 96px;
+}
+.translate-form textarea:focus { outline: none; border-color: var(--azul); }
+.translate-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.count { font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.tr-result { display: grid; gap: 16px; border-top: 6px solid var(--verde); }
+.tr-source { margin: 0; }
+.tr-main { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.tr-main p { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.tr-es { font-family: 'Baloo 2', sans-serif; font-size: clamp(1.5rem, 5vw, 2.1rem); font-weight: 800; line-height: 1.2; color: var(--rosa); }
+.tr-actions { display: flex; gap: 6px; flex: none; }
+.tr-formal { background: var(--surface-2); border-radius: 12px; padding: 10px 14px; }
+.tr-formal p[lang] { font-weight: 700; font-size: 1.1rem; }
+.tr-literal { margin: 0; color: var(--muted); }
+.tr-notes { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.tr-notes li { background: var(--ok-bg); color: var(--ok-ink); border-radius: 10px; padding: 8px 12px; font-size: 0.95rem; }
+.tr-word { text-decoration: none; display: inline-block; }
+.example-chip { color: var(--ink); font-weight: 700; text-align: left; }
+.tr-history { margin-top: 24px; }
+.tr-history ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.tr-history-row { display: flex; gap: 10px; align-items: center; }
+.link-row { border: none; background: none; text-align: left; padding: 0; display: grid; min-width: 0; }
+.tr-h-es { font-weight: 800; }

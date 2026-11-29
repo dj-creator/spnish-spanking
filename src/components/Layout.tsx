@@ -4,6 +4,7 @@ import { dueCards, useProgress } from '../lib/progress'
 
 const links = [
   { to: '/', label: 'Aprender', icon: '🌮', end: true },
+  { to: '/traductor', label: 'Traductor', icon: '💬' },
   { to: '/repasar', label: 'Repasar', icon: '🃏' },
   { to: '/diccionario', label: 'Diccionario', icon: '📖' },
   { to: '/conjugar', label: 'Conjugar', icon: '🔁' },
