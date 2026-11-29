@@ -9,7 +9,7 @@ import SpeakButton from '../components/SpeakButton'
 import { buildSongQuiz, type QuizQuestion } from '../lib/songQuiz'
 import { addToFlashcards, addXp } from '../lib/progress'
 import { wordId } from '../data/course'
-import { playCorrect } from '../lib/sounds'
+import { playCorrect, playWrong } from '../lib/sounds'
 
 // Artists to get started (Mexican and Mexico-loved). Search only: the lyrics come from LRCLIB.
 const STARTERS = ['Natalia Lafourcade', 'Juan Gabriel', 'Café Tacvba', 'Vicente Fernández', 'Maná', 'Luis Miguel', 'Carin León', 'Julieta Venegas', 'Los Ángeles Azules', 'Selena']
@@ -716,7 +716,7 @@ function SongQuiz({
       const en = q.kind === 'meaning' ? q.answer : q.meaning ?? ''
       setMissed((m) => (m.some((x) => x.es === q.lemma) ? m : [...m, { es: q.lemma!, en }]))
     }
-    const wait = ok ? playCorrect() : 0
+    const wait = ok ? playCorrect() : playWrong()
     setTimeout(() => speak(q.kind === 'next' ? q.answer : q.line), wait)
   }
 

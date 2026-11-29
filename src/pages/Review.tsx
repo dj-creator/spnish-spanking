@@ -4,6 +4,7 @@ import { allWords } from '../data/course'
 import { dueCards, Rating, reviewCard, useProgress } from '../lib/progress'
 import SpeakButton from '../components/SpeakButton'
 import AutoSpeak from '../components/AutoSpeak'
+import { playCorrect, playWrong } from '../lib/sounds'
 
 export default function Review() {
   const p = useProgress()
@@ -41,6 +42,8 @@ export default function Review() {
   }
 
   function rate(r: Rating.Again | Rating.Hard | Rating.Good | Rating.Easy) {
+    if (r === Rating.Again) playWrong()
+    else if (r === Rating.Good || r === Rating.Easy) playCorrect()
     reviewCard(word!.id, r)
     setReviewed((n) => n + 1)
     setFlipped(false)

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { isSoundOn, onSoundChange, playCorrect, setSoundOn } from '../lib/sounds'
 
-/** Turns the mariachi celebration on or off; plays a sample when turned on. */
+/** Turns the answer sounds on or off; plays the cha-ching when turned on. */
 export default function SoundToggle() {
   const on = useSyncExternalStore(onSoundChange, isSoundOn)
   return (
@@ -13,10 +13,10 @@ export default function SoundToggle() {
         if (!on) playCorrect()
       }}
       aria-pressed={on}
-      aria-label={on ? 'Silenciar la música de respuestas correctas' : 'Activar la música de respuestas correctas'}
-      title={on ? 'Música: sí' : 'Música: no'}
+      aria-label={on ? 'Silenciar los sonidos de respuestas' : 'Activar los sonidos de respuestas'}
+      title={on ? 'Sonidos: sí' : 'Sonidos: no'}
     >
-      {on ? '🎺' : '🔇'}
+      {on ? '🔊' : '🔇'}
     </button>
   )
 }

@@ -1,5 +1,5 @@
-// A short mariachi-style flourish for right answers, synthesized in the browser
-// (two trumpets in harmony over a guitarrón bass note). No audio files needed.
+// Answer sounds, synthesized in the browser (no audio files):
+// a cash-register "cha-ching" for right answers and a buzzer for wrong ones.
 
 const KEY = 'spnish-spanking:sound'
 let ctx: AudioContext | null = null
@@ -43,103 +43,103 @@ function audio(): AudioContext | null {
   return ctx
 }
 
-const NOTE: Record<string, number> = {
-  G2: 98.0, D3: 146.83, C3: 130.81,
-  B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, 'F#5': 739.99, G5: 783.99, A5: 880.0, B5: 987.77, C6: 1046.5,
-  G4: 392.0, A4: 440.0, 'F#4': 369.99, E4: 329.63,
+function noiseBuffer(c: AudioContext, seconds: number): AudioBuffer {
+  const buf = c.createBuffer(1, Math.ceil(c.sampleRate * seconds), c.sampleRate)
+  const data = buf.getChannelData(0)
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
+  return buf
 }
 
-/** A bright, brassy trumpet note with a little vibrato on the held part. */
-function trumpet(c: AudioContext, out: AudioNode, freq: number, start: number, dur: number, level = 0.16) {
+/** The "cha": the drawer's mechanical clunk, a short filtered noise burst. */
+function clunk(c: AudioContext, out: AudioNode, start: number) {
+  const src = c.createBufferSource()
+  src.buffer = noiseBuffer(c, 0.12)
+  const band = c.createBiquadFilter()
+  band.type = 'bandpass'
+  band.frequency.value = 2600
+  band.Q.value = 0.9
   const gain = c.createGain()
-  const filter = c.createBiquadFilter()
-  filter.type = 'lowpass'
-  filter.Q.value = 1.2
-  filter.frequency.setValueAtTime(900, start)
-  filter.frequency.linearRampToValueAtTime(3200, start + 0.04)
-  filter.frequency.linearRampToValueAtTime(2200, start + dur)
-
   gain.gain.setValueAtTime(0.0001, start)
-  gain.gain.exponentialRampToValueAtTime(level, start + 0.025)
-  gain.gain.setValueAtTime(level * 0.85, start + Math.max(dur - 0.06, 0.03))
-  gain.gain.exponentialRampToValueAtTime(0.0001, start + dur)
+  gain.gain.exponentialRampToValueAtTime(0.5, start + 0.005)
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.09)
+  src.connect(band).connect(gain).connect(out)
+  src.start(start)
+  src.stop(start + 0.12)
+}
 
-  const vibrato = c.createOscillator()
-  const vibratoDepth = c.createGain()
-  vibrato.frequency.value = 6
-  vibratoDepth.gain.setValueAtTime(0, start)
-  vibratoDepth.gain.linearRampToValueAtTime(dur > 0.25 ? freq * 0.006 : 0, start + 0.12)
-
-  for (const detune of [-6, 6]) {
+/** The "ching": a small bell, a few inharmonic partials ringing out. */
+function bell(c: AudioContext, out: AudioNode, start: number) {
+  const partials: [ratio: number, level: number, decay: number][] = [
+    [1, 0.32, 0.9],
+    [2.76, 0.16, 0.55],
+    [5.4, 0.08, 0.35],
+    [8.93, 0.04, 0.2],
+  ]
+  const base = 1975 // about B6
+  for (const [ratio, level, decay] of partials) {
     const osc = c.createOscillator()
-    osc.type = 'sawtooth'
-    osc.frequency.value = freq
-    osc.detune.value = detune
-    vibrato.connect(vibratoDepth).connect(osc.frequency)
-    osc.connect(filter)
+    osc.type = 'sine'
+    osc.frequency.value = base * ratio
+    const gain = c.createGain()
+    gain.gain.setValueAtTime(0.0001, start)
+    gain.gain.exponentialRampToValueAtTime(level, start + 0.004)
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + decay)
+    osc.connect(gain).connect(out)
     osc.start(start)
-    osc.stop(start + dur + 0.02)
+    osc.stop(start + decay + 0.02)
   }
-  vibrato.start(start)
-  vibrato.stop(start + dur + 0.02)
-  filter.connect(gain).connect(out)
 }
 
-/** A plucked guitarrón bass note. */
-function guitarron(c: AudioContext, out: AudioNode, freq: number, start: number) {
-  const osc = c.createOscillator()
-  const gain = c.createGain()
-  osc.type = 'triangle'
-  osc.frequency.value = freq
-  gain.gain.setValueAtTime(0.0001, start)
-  gain.gain.exponentialRampToValueAtTime(0.35, start + 0.01)
-  gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.45)
-  osc.connect(gain).connect(out)
-  osc.start(start)
-  osc.stop(start + 0.5)
-}
+export const CELEBRATION_MS = 600
 
-type Note = [lead: string, harmony: string, beat: number, length: number]
-
-// Short flourishes in the style of a mariachi trumpet section (melody in thirds/sixths).
-const FLOURISHES: { notes: Note[]; bass: [string, number][] }[] = [
-  {
-    // ta-ra-ra TAAA
-    notes: [['D5', 'B4', 0, 0.09], ['E5', 'C5', 0.1, 0.09], ['F#5', 'D5', 0.2, 0.09], ['G5', 'B4', 0.32, 0.55]],
-    bass: [['G2', 0.32]],
-  },
-  {
-    // ta-TAA ta-TAAA
-    notes: [['B4', 'G4', 0, 0.1], ['D5', 'B4', 0.12, 0.22], ['C5', 'A4', 0.38, 0.1], ['E5', 'C5', 0.5, 0.45]],
-    bass: [['C3', 0.12], ['C3', 0.5]],
-  },
-  {
-    // ra-ta-ta-TAAA (up the scale)
-    notes: [['G5', 'E5', 0, 0.08], ['A5', 'F#5', 0.09, 0.08], ['B5', 'G5', 0.18, 0.08], ['D5', 'B4', 0.3, 0.12], ['G5', 'D5', 0.44, 0.5]],
-    bass: [['D3', 0.3], ['G2', 0.44]],
-  },
-]
-
-export const CELEBRATION_MS = 950
-let last = -1
-
-/** Play a brief mariachi flourish. Returns how long it lasts, in ms (0 if muted). */
+/** Cash-register "cha-ching" for a right answer. Returns its length in ms (0 if muted). */
 export function playCorrect(): number {
   if (!soundOn) return 0
   const c = audio()
   if (!c) return 0
-  let pick = Math.floor(Math.random() * FLOURISHES.length)
-  if (pick === last) pick = (pick + 1) % FLOURISHES.length
-  last = pick
-  const f = FLOURISHES[pick]
   const master = c.createGain()
-  master.gain.value = 0.55
+  master.gain.value = 0.6
   master.connect(c.destination)
-  const t0 = c.currentTime + 0.02
-  for (const [lead, harmony, beat, length] of f.notes) {
-    trumpet(c, master, NOTE[lead], t0 + beat, length)
-    trumpet(c, master, NOTE[harmony], t0 + beat, length, 0.11)
-  }
-  for (const [n, beat] of f.bass) guitarron(c, master, NOTE[n], t0 + beat)
+  const t0 = c.currentTime + 0.01
+  clunk(c, master, t0) // cha
+  clunk(c, master, t0 + 0.07)
+  bell(c, master, t0 + 0.13) // ching
+  bell(c, master, t0 + 0.2)
   return CELEBRATION_MS
+}
+
+/** A short two-step buzzer for a wrong answer. Returns its length in ms (0 if muted). */
+export function playWrong(): number {
+  if (!soundOn) return 0
+  const c = audio()
+  if (!c) return 0
+  const master = c.createGain()
+  master.gain.value = 0.5
+  master.connect(c.destination)
+  const t0 = c.currentTime + 0.01
+  const steps: [freq: number, at: number, len: number][] = [
+    [190, 0, 0.16],
+    [140, 0.18, 0.28],
+  ]
+  for (const [freq, at, len] of steps) {
+    const filter = c.createBiquadFilter()
+    filter.type = 'lowpass'
+    filter.frequency.value = 1200
+    const gain = c.createGain()
+    gain.gain.setValueAtTime(0.0001, t0 + at)
+    gain.gain.exponentialRampToValueAtTime(0.22, t0 + at + 0.012)
+    gain.gain.setValueAtTime(0.22, t0 + at + len - 0.04)
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + at + len)
+    for (const detune of [0, 14]) {
+      const osc = c.createOscillator()
+      osc.type = 'square'
+      osc.frequency.value = freq
+      osc.detune.value = detune // slight beating gives it a buzzy edge
+      osc.connect(filter)
+      osc.start(t0 + at)
+      osc.stop(t0 + at + len + 0.02)
+    }
+    filter.connect(gain).connect(master)
+  }
+  return 480
 }
