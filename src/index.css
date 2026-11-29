@@ -808,3 +808,96 @@ form.row .search { flex: 1; margin-bottom: 0; }
   background: color-mix(in srgb, var(--verde) 10%, var(--surface));
 }
 .to-translator strong { color: var(--verde); }
+
+/* ---------- Songs ---------- */
+.song-list { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 8px; }
+.song-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  padding: 12px 14px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+}
+.song-row:hover { border-color: var(--rosa); }
+.song-icon { font-size: 1.4rem; flex: none; }
+.song-meta { display: grid; min-width: 0; flex: 1; }
+.song-meta strong, .song-meta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sync-pill { flex: none; font-size: 0.72rem; font-weight: 800; border-radius: 999px; padding: 2px 10px; background: var(--surface-2); color: var(--muted); }
+.sync-pill.on { background: var(--ok-bg); color: var(--ok-ink); }
+
+.back-link { display: inline-block; margin-bottom: 8px; font-weight: 800; text-decoration: none; }
+.song-head h1 { margin: 0; color: var(--rosa); overflow-wrap: anywhere; }
+.song-head p { margin: 0 0 16px; }
+.add-video { display: grid; gap: 10px; border-top: 6px solid var(--rosa); }
+.steps { margin: 0; padding-left: 20px; display: grid; gap: 10px; }
+.song-video { margin-bottom: 14px; }
+.song-video .video-frame { margin-bottom: 10px; }
+.song-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.sync-nudge { display: flex; align-items: center; gap: 6px; }
+.sync-nudge .btn { min-height: 40px; padding: 6px 12px; }
+.offset { font-variant-numeric: tabular-nums; min-width: 4ch; text-align: center; font-weight: 700; }
+.toggle { display: flex; align-items: center; gap: 6px; font-weight: 800; cursor: pointer; }
+.toggle input { width: 20px; height: 20px; accent-color: var(--verde); }
+.sync-tip { font-size: 0.85rem; margin: 8px 0 0; }
+
+.lyrics {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 12px;
+  max-height: min(60vh, 520px);
+  overflow-y: auto;
+  position: relative;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  scroll-padding: 40% 0;
+}
+.lyric { display: flex; gap: 10px; align-items: flex-start; padding: 6px 8px; border-radius: 12px; transition: background 0.2s; }
+.lyric.past .lyric-es { opacity: 0.55; }
+.lyric.active { background: color-mix(in srgb, var(--amarillo) 28%, var(--surface)); }
+.lyric.active .lyric-es { color: var(--ink); font-size: 1.25rem; }
+.lyric-time {
+  flex: none;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  padding: 6px 0 0;
+  min-width: 3.2em;
+  text-align: left;
+}
+.lyric-time:not(:disabled):hover { color: var(--azul); }
+.lyric-body { min-width: 0; }
+.lyric-es { margin: 0; font-weight: 800; font-size: 1.08rem; line-height: 1.45; transition: font-size 0.2s; }
+.lyric-en { margin: 2px 0 0; color: var(--muted); font-size: 0.92rem; }
+.lyric-word { border: none; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; border-radius: 4px; }
+.lyric-word:hover { background: color-mix(in srgb, var(--azul) 15%, transparent); }
+.plain-lyrics p { margin: 0 0 4px; font-weight: 700; }
+
+.word-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  background: var(--surface);
+  border-top: 3px solid var(--rosa);
+  box-shadow: 0 -8px 24px rgb(0 0 0 / 0.15);
+  padding: 14px max(16px, calc((100vw - 640px) / 2)) calc(16px + env(safe-area-inset-bottom));
+  display: grid;
+  gap: 8px;
+  animation: up 0.18s ease-out;
+}
+.word-sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.ws-word { font-family: 'Baloo 2', sans-serif; font-size: 1.6rem; color: var(--rosa); }
+.ws-meanings { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+@media (prefers-reduced-motion: reduce) {
+  .lyric, .lyric-es { transition: none; }
+}

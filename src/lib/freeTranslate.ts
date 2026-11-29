@@ -130,15 +130,15 @@ function decodeEntities(s: string): string {
   return el.value
 }
 
-async function machineTranslate(text: string): Promise<string> {
-  const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${encodeURIComponent('en|es-MX')}`
+async function machineTranslate(text: string, pair: 'en|es-MX' | 'es-MX|en' = 'en|es-MX'): Promise<string> {
+  const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${encodeURIComponent(pair)}`
   let data: { responseData?: { translatedText?: string }; responseStatus?: number | string; quotaFinished?: boolean } | null = null
   try {
     const r = await fetch(url)
     data = await r.json()
   } catch {
     // Direct call blocked (network or browser): go through our own server if this copy of the site has one.
-    const r = await fetch(`./api/free-translate?q=${encodeURIComponent(text)}`).catch(() => null)
+    const r = await fetch(`./api/free-translate?q=${encodeURIComponent(text)}&pair=${encodeURIComponent(pair)}`).catch(() => null)
     if (!r || !r.ok) throw new Error('Could not reach the free translator. Check your internet connection and try again.')
     data = await r.json()
   }
@@ -164,6 +164,11 @@ export async function freeTranslate(input: string): Promise<FreeResult> {
   const fixedCase = raw === raw.toUpperCase() && en !== en.toUpperCase() ? raw.charAt(0) + raw.slice(1).toLowerCase() : raw
   const { text, notes } = mexicanize(fixedCase, en)
   return { translation: text, formal: '', notes, source: 'machine' }
+}
+
+/** Spanish -> English, used for song lyrics. */
+export async function toEnglish(es: string): Promise<string> {
+  return machineTranslate(es.trim(), 'es-MX|en')
 }
 
 // Exposed for tests.

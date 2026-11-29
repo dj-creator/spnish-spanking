@@ -7,6 +7,7 @@ import Dictionary from './pages/Dictionary'
 import Conjugate from './pages/Conjugate'
 import Videos from './pages/Videos'
 import Translate from './pages/Translate'
+import Songs from './pages/Songs'
 
 function LessonRoute() {
   const { id } = useParams()
@@ -28,6 +29,8 @@ export default function App() {
           <Route path="conjugar/:verb" element={<Conjugate />} />
           <Route path="videos" element={<Videos />} />
           <Route path="traductor" element={<Translate />} />
+          <Route path="canciones" element={<Songs />} />
+          <Route path="canciones/:id" element={<Songs />} />
           <Route path="*" element={<Home />} />
         </Route>
       </Routes>

@@ -132,10 +132,39 @@ app.get('/api/free-translate', async (req, res) => {
     return
   }
   try {
-    const r = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(q)}&langpair=${encodeURIComponent('en|es-MX')}`)
+    const pair = req.query.pair === 'es-MX|en' ? 'es-MX|en' : 'en|es-MX'
+    const r = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(q)}&langpair=${encodeURIComponent(pair)}`)
     res.status(r.ok ? 200 : 502).json(await r.json())
   } catch {
     res.status(502).json({ error: 'The free translator could not be reached.' })
+  }
+})
+
+// Backup path for lyrics (LRCLIB), used only when a browser can't call it directly.
+app.get('/api/lyrics/search', async (req, res) => {
+  const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 200) : ''
+  if (!q) {
+    res.status(400).json([])
+    return
+  }
+  try {
+    const r = await fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(q)}`, { headers: { 'User-Agent': 'spnish-spanking (learning site)' } })
+    res.status(r.ok ? 200 : 502).json(await r.json())
+  } catch {
+    res.status(502).json([])
+  }
+})
+app.get('/api/lyrics/get/:id', async (req, res) => {
+  const id = Number(req.params.id)
+  if (!Number.isInteger(id)) {
+    res.status(400).json({})
+    return
+  }
+  try {
+    const r = await fetch(`https://lrclib.net/api/get/${id}`, { headers: { 'User-Agent': 'spnish-spanking (learning site)' } })
+    res.status(r.ok ? 200 : r.status).json(await r.json())
+  } catch {
+    res.status(502).json({})
   }
 })
 

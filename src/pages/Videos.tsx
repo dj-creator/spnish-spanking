@@ -1,22 +1,6 @@
 import { useState } from 'react'
 import { addVideo, removeVideo, useProgress } from '../lib/progress'
-
-function parseYouTubeId(input: string): string | null {
-  const s = input.trim()
-  if (/^[\w-]{11}$/.test(s)) return s
-  try {
-    const u = new URL(s)
-    if (u.hostname === 'youtu.be') return u.pathname.slice(1, 12) || null
-    if (u.hostname.endsWith('youtube.com')) {
-      if (u.searchParams.get('v')) return u.searchParams.get('v')!.slice(0, 11)
-      const m = u.pathname.match(/\/(shorts|embed|live)\/([\w-]{11})/)
-      if (m) return m[2]
-    }
-  } catch {
-    /* not a URL */
-  }
-  return null
-}
+import { parseYouTubeId } from '../lib/youtube'
 
 export default function Videos() {
   const p = useProgress()

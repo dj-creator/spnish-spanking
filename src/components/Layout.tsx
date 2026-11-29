@@ -8,6 +8,7 @@ const links = [
   { to: '/repasar', label: 'Repasar', icon: '🃏' },
   { to: '/diccionario', label: 'Diccionario', icon: '📖' },
   { to: '/conjugar', label: 'Conjugar', icon: '🔁' },
+  { to: '/canciones', label: 'Canciones', icon: '🎵' },
   { to: '/videos', label: 'Videos', icon: '▶️' },
 ]
 
