@@ -1,0 +1,33 @@
+import { HashRouter, Route, Routes, useParams } from 'react-router-dom'
+import Layout from './components/Layout'
+import Home from './pages/Home'
+import LessonPage from './pages/Lesson'
+import Review from './pages/Review'
+import Dictionary from './pages/Dictionary'
+import Conjugate from './pages/Conjugate'
+import Videos from './pages/Videos'
+
+function LessonRoute() {
+  const { id } = useParams()
+  // A fresh lesson player whenever the lesson changes.
+  return <LessonPage key={id} />
+}
+
+export default function App() {
+  return (
+    <HashRouter>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<Home />} />
+          <Route path="leccion/:id" element={<LessonRoute />} />
+          <Route path="repasar" element={<Review />} />
+          <Route path="diccionario" element={<Dictionary />} />
+          <Route path="conjugar" element={<Conjugate />} />
+          <Route path="conjugar/:verb" element={<Conjugate />} />
+          <Route path="videos" element={<Videos />} />
+          <Route path="*" element={<Home />} />
+        </Route>
+      </Routes>
+    </HashRouter>
+  )
+}

@@ -1,0 +1,49 @@
+import { NavLink, Outlet } from 'react-router-dom'
+import PapelPicado from './PapelPicado'
+import { dueCards, useProgress } from '../lib/progress'
+
+const links = [
+  { to: '/', label: 'Aprender', icon: '🌮', end: true },
+  { to: '/repasar', label: 'Repasar', icon: '🃏' },
+  { to: '/diccionario', label: 'Diccionario', icon: '📖' },
+  { to: '/conjugar', label: 'Conjugar', icon: '🔁' },
+  { to: '/videos', label: 'Videos', icon: '▶️' },
+]
+
+export default function Layout() {
+  const p = useProgress()
+  const due = dueCards().length
+  return (
+    <div className="shell">
+      <header className="top">
+        <PapelPicado />
+        <div className="top-bar">
+          <NavLink to="/" className="brand">
+            <span className="brand-mark">¡</span>Spnish Spanking<span className="brand-mark">!</span>
+            <small>Español de México</small>
+          </NavLink>
+          <div className="stats" aria-label="Your progress">
+            <span title="Racha (days in a row)">🔥 {p.streak.count}</span>
+            <span title="Experience points">⭐ {p.xp}</span>
+          </div>
+        </div>
+        <nav className="nav">
+          {links.map((l) => (
+            <NavLink key={l.to} to={l.to} end={l.end} className="nav-link">
+              <span className="nav-icon" aria-hidden="true">{l.icon}</span>
+              <span>{l.label}</span>
+              {l.to === '/repasar' && due > 0 && <span className="badge">{due}</span>}
+            </NavLink>
+          ))}
+        </nav>
+      </header>
+      <main className="main">
+        <Outlet />
+      </main>
+      <footer className="footer">
+        Hecho con 💚🤍❤️ · Course format inspired by{' '}
+        <a href="https://github.com/LibreLingo/LibreLingo" target="_blank" rel="noreferrer">LibreLingo</a>
+      </footer>
+    </div>
+  )
+}

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#e4007c"/>
+  <path d="M0 0H512V150Q470 190 427 150Q384 190 341 150Q298 190 256 150Q213 190 170 150Q128 190 85 150Q42 190 0 150Z" fill="#f5a800"/>
+  <circle cx="128" cy="80" r="18" fill="#e4007c"/><circle cx="256" cy="80" r="18" fill="#e4007c"/><circle cx="384" cy="80" r="18" fill="#e4007c"/>
+  <text x="256" y="390" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="210" fill="#fff8ec">¡ñ!</text>
+</svg>
