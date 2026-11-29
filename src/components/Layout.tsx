@@ -30,7 +30,7 @@ export default function Layout() {
             <small>Español de México</small>
           </NavLink>
           <div className="stats" aria-label="Your progress">
-            <span title="Racha: days in a row with 15 minutes of study and the daily workbook">🔥 {streakStats(p.days).current}</span>
+            <span title="Racha: days in a row with the daily workbook done">🔥 {streakStats(p.days).current}</span>
             <span title="Experience points">⭐ {p.xp}</span>
             <SoundToggle />
             <ThemeToggle />

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { dayKey, GOAL_SECONDS, qualifies, streakStats, useProgress, type DayLog } from '../lib/progress'
+import { dayKey, qualifies, streakStats, useProgress, type DayLog } from '../lib/progress'
 
 const WEEKDAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'] // Monday first, as in Mexico
 
@@ -10,7 +10,7 @@ function minutes(sec: number) {
 
 function status(day: DayLog | undefined): 'done' | 'partial' | 'none' {
   if (qualifies(day)) return 'done'
-  if (day && (day.wb?.done || day.seconds >= GOAL_SECONDS || day.seconds >= 60 || (day.wb?.solved.length ?? 0) > 0)) return 'partial'
+  if (day && (day.seconds >= 60 || (day.wb?.solved.length ?? 0) > 0)) return 'partial'
   return 'none'
 }
 
@@ -23,7 +23,6 @@ export default function Diary() {
   const today = p.days[todayKey]
   const stats = streakStats(p.days)
   const secondsToday = today?.seconds ?? 0
-  const timePct = Math.min(100, (secondsToday / GOAL_SECONDS) * 100)
   const wbDone = !!today?.wb?.done
   const wbSolved = today?.wb?.solved.length ?? 0
 
@@ -46,18 +45,6 @@ export default function Diary() {
         <h2 className="small-head">Hoy</h2>
         <div className="goal">
           <div className="goal-row">
-            <span className="goal-icon" aria-hidden="true">⏱</span>
-            <div className="goal-body">
-              <p>
-                <strong>{minutes(secondsToday)} / 15 min</strong> <span className="muted">of active study</span>
-              </p>
-              <div className="bar" aria-hidden="true">
-                <div className="bar-fill" style={{ width: `${timePct}%` }} />
-              </div>
-            </div>
-            <span className={`goal-check ${secondsToday >= GOAL_SECONDS ? 'on' : ''}`}>{secondsToday >= GOAL_SECONDS ? '✓' : ''}</span>
-          </div>
-          <div className="goal-row">
             <span className="goal-icon" aria-hidden="true">📓</span>
             <div className="goal-body">
               <p>
@@ -73,9 +60,9 @@ export default function Diary() {
           </div>
         </div>
         <p className={`today-verdict ${qualifies(today) ? 'ok' : ''}`}>
-          {qualifies(today) ? '🔥 ¡Día completo! Today counts toward your streak.' : 'Finish both to count today toward your streak.'}
+          {qualifies(today) ? '🔥 ¡Día completo! Today counts toward your streak.' : 'Finish today’s cuaderno to count today toward your streak.'}
         </p>
-        <p className="muted small-note">Time counts while you’re using the site (tapping, typing, scrolling, or a song playing), not when it’s open in the background.</p>
+        <p className="muted small-note">⏱ {minutes(secondsToday)} min de estudio hoy</p>
       </section>
 
       <section className="streak-stats" aria-label="Streak">
@@ -124,7 +111,7 @@ export default function Diary() {
         <h2 className="small-head">{selDate.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
         {sel ? (
           <ul>
-            <li>⏱ {minutes(sel.seconds)} min de estudio {sel.seconds >= GOAL_SECONDS ? '✓' : ''}</li>
+            <li>⏱ {minutes(sel.seconds)} min de estudio</li>
             <li>
               📓 Cuaderno: {sel.wb?.done ? `terminado · ${sel.wb.firstTry.length}/15 al primer intento` : sel.wb ? `${sel.wb.solved.length}/15` : 'no empezado'}
             </li>

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { buildWorkbook, checkWriting, SECTIONS, type WorkbookItem } from '../lib/workbook'
 import { check } from '../lib/answer'
-import { dayKey, GOAL_SECONDS, saveWorkbook, useProgress, type WorkbookState } from '../lib/progress'
+import { dayKey, saveWorkbook, useProgress, type WorkbookState } from '../lib/progress'
 import { playCorrect, playWrong } from '../lib/sounds'
 import { speak } from '../lib/speech'
 import SpeakButton from '../components/SpeakButton'
@@ -15,7 +15,6 @@ export default function Workbook() {
   const p = useProgress()
   const items = useMemo(() => buildWorkbook(today), [today])
   const wb = p.days[today]?.wb ?? EMPTY
-  const seconds = p.days[today]?.seconds ?? 0
   const solvedCount = wb.solved.length
   const dateLabel = new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })
 
@@ -36,7 +35,6 @@ export default function Workbook() {
     key,
     items: items.map((item, i) => ({ item, i })).filter((x) => x.item.section === key),
   }))
-  const minutesLeft = Math.max(0, Math.ceil((GOAL_SECONDS - seconds) / 60))
 
   return (
     <div className="workbook">
@@ -59,13 +57,7 @@ export default function Workbook() {
           <p>
             <strong>📓 ¡Cuaderno terminado!</strong> {wb.firstTry.length}/{items.length} right on the first try. +20 ⭐
           </p>
-          {seconds >= GOAL_SECONDS ? (
-            <p>🔥 Today counts toward your streak.</p>
-          ) : (
-            <p>
-              ⏱ Study {minutesLeft} more {minutesLeft === 1 ? 'minute' : 'minutes'} today to make it count toward your streak.
-            </p>
-          )}
+          <p>🔥 Today counts toward your streak.</p>
           <Link className="btn" to="/diario">📅 Ver mi calendario</Link>
         </div>
       )}

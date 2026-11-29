@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { course } from '../data/course'
-import { dayKey, dueCards, GOAL_SECONDS, qualifies, useProgress } from '../lib/progress'
+import { dayKey, dueCards, qualifies, useProgress } from '../lib/progress'
 
 export default function Home() {
   const p = useProgress()
@@ -18,9 +18,7 @@ export default function Home() {
         <span className="daily-title">{qualifies(today) ? '🔥 ¡Día completo!' : '📅 Tu tarea de hoy'}</span>
         <span className="daily-items">
           <span className={wbDone ? 'ok' : ''}>{wbDone ? '✓' : '○'} 📓 Cuaderno</span>
-          <span className={(today?.seconds ?? 0) >= GOAL_SECONDS ? 'ok' : ''}>
-            {(today?.seconds ?? 0) >= GOAL_SECONDS ? '✓' : '○'} ⏱ {Math.min(mins, 15)}/15 min
-          </span>
+          <span>⏱ {mins} min hoy</span>
         </span>
         <span className="daily-go" aria-hidden="true">→</span>
       </Link>

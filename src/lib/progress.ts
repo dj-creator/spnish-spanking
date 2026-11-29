@@ -31,8 +31,7 @@ export type WorkbookState = {
 
 export type DayLog = { seconds: number; wb?: WorkbookState }
 
-/** 15 minutes of active study a day */
-export const GOAL_SECONDS = 15 * 60
+
 
 const KEY = 'spnish-spanking:progress:v1'
 
@@ -157,9 +156,9 @@ export function dayKey(d = new Date()): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-/** A day counts toward the streak when both the time goal and the workbook are done. */
+/** A day counts toward the streak when the daily workbook is done. */
 export function qualifies(day: DayLog | undefined): boolean {
-  return !!day && day.seconds >= GOAL_SECONDS && !!day.wb?.done
+  return !!day?.wb?.done
 }
 
 export function streakStats(days: Record<string, DayLog>): { current: number; best: number; total: number } {
