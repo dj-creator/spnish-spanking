@@ -120,6 +120,25 @@ app.post('/api/translate', async (req, res) => {
   }
 })
 
+// Backup path for the free translator, used only when a browser can't call MyMemory directly.
+app.get('/api/free-translate', async (req, res) => {
+  const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 500) : ''
+  if (!q) {
+    res.status(400).json({ error: 'Nothing to translate.' })
+    return
+  }
+  if (!allowed(`free:${req.ip ?? 'unknown'}`)) {
+    res.status(429).json({ responseStatus: 429, responseData: { translatedText: '' } })
+    return
+  }
+  try {
+    const r = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(q)}&langpair=${encodeURIComponent('en|es-MX')}`)
+    res.status(r.ok ? 200 : 502).json(await r.json())
+  } catch {
+    res.status(502).json({ error: 'The free translator could not be reached.' })
+  }
+})
+
 // ---------- Site ----------
 app.use(express.static(DIST, { maxAge: '1h', index: 'index.html' }))
 app.get('*', (_req, res) => res.sendFile(path.join(DIST, 'index.html')))

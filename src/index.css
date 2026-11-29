@@ -794,3 +794,6 @@ form.row .search { flex: 1; margin-bottom: 0; }
 .tr-history-row { display: flex; gap: 10px; align-items: center; }
 .link-row { border: none; background: none; text-align: left; padding: 0; display: grid; min-width: 0; }
 .tr-h-es { font-weight: 800; }
+.tr-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+.engine { font-size: 0.75rem; font-weight: 800; border-radius: 999px; padding: 2px 10px; background: var(--surface-2); color: var(--muted); white-space: nowrap; }
+.engine-phrasebook { background: var(--ok-bg); color: var(--ok-ink); }

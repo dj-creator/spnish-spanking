@@ -2,6 +2,29 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import SpeakButton from '../components/SpeakButton'
 import { speak } from '../lib/speech'
+import { freeTranslate } from '../lib/freeTranslate'
+import { loadDictionary } from '../lib/dictionary'
+
+/** Key words of a Spanish sentence, looked up in the site's own dictionary. */
+async function keyWords(es: string): Promise<{ es: string; en: string }[]> {
+  try {
+    const d = await loadDictionary()
+    const out: { es: string; en: string }[] = []
+    const seen = new Set<string>()
+    for (const token of es.toLowerCase().match(/[a-záéíóúüñ]+/g) ?? []) {
+      const lemma = d.words[token] ? token : d.forms[token]
+      const entry = lemma ? d.words[lemma] : undefined
+      // Skip tiny everyday words (de, la, que…) so the list shows the words worth learning.
+      if (!lemma || !entry || seen.has(lemma) || (entry.r < 60 && !entry.mx)) continue
+      seen.add(lemma)
+      out.push({ es: lemma, en: entry.s[0]?.d[0]?.[0]?.split(/[;(]/)[0].trim() ?? '' })
+      if (out.length >= 6) break
+    }
+    return out
+  } catch {
+    return []
+  }
+}
 
 type Result = {
   translation: string
@@ -9,6 +32,7 @@ type Result = {
   literal: string
   notes: string[]
   words: { es: string; en: string }[]
+  engine: 'ai' | 'phrasebook' | 'machine'
 }
 
 type HistoryItem = { en: string; es: string }
@@ -63,17 +87,25 @@ export default function Translate() {
     setError('')
     setCopied(false)
     try {
-      const r = await fetch('./api/translate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: q }),
-      })
-      const data = await r.json().catch(() => ({}))
-      if (!r.ok) throw new Error(data.error ?? 'The translator had a problem. Please try again.')
-      setResult(data as Result)
+      let data: Result
+      if (available) {
+        const r = await fetch('./api/translate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: q }),
+        })
+        const body = await r.json().catch(() => ({}))
+        if (!r.ok) throw new Error(body.error ?? 'The translator had a problem. Please try again.')
+        data = { ...(body as Omit<Result, 'engine'>), engine: 'ai' }
+      } else {
+        const free = await freeTranslate(q)
+        data = { translation: free.translation, formal: free.formal, literal: '', notes: free.notes, words: [], engine: free.source }
+        data.words = await keyWords(free.translation)
+      }
+      setResult(data)
       setSource(q)
-      speak((data as Result).translation)
-      const next = [{ en: q, es: (data as Result).translation }, ...history.filter((h) => h.en !== q)].slice(0, 15)
+      speak(data.translation)
+      const next = [{ en: q, es: data.translation }, ...history.filter((h) => h.en !== q)].slice(0, 15)
       setHistory(next)
       saveHistory(next)
     } catch (e) {
@@ -96,16 +128,6 @@ export default function Translate() {
     <div className="translator">
       <h1>Traductor</h1>
       <p className="muted">Type anything in English: a word, a sentence, a text you want to send. You get it back the way people say it in Mexico.</p>
-
-      {available === false && (
-        <div className="card notice">
-          <p>
-            <strong>The translator isn’t available on this copy of the site.</strong> It runs on the main site:{' '}
-            <a href="https://spnish-spanking.up.railway.app/#/traductor">spnish-spanking.up.railway.app</a>. If you are already there, the site
-            owner still needs to add the Anthropic API key on Railway.
-          </p>
-        </div>
-      )}
 
       <form
         className="card translate-form"
@@ -132,7 +154,7 @@ export default function Translate() {
         />
         <div className="translate-bar">
           <span className="muted count">{text.length}/600</span>
-          <button className="btn btn-primary" type="submit" disabled={!text.trim() || loading || available === false}>
+          <button className="btn btn-primary" type="submit" disabled={!text.trim() || loading}>
             {loading ? 'Traduciendo…' : 'Traducir 🇲🇽'}
           </button>
         </div>
@@ -142,7 +164,12 @@ export default function Translate() {
 
       {result && (
         <article className="card tr-result" aria-live="polite">
-          <p className="muted tr-source">“{source}”</p>
+          <div className="tr-top">
+            <p className="muted tr-source">“{source}”</p>
+            <span className={`engine engine-${result.engine}`}>
+              {result.engine === 'ai' ? 'AI translation' : result.engine === 'phrasebook' ? '🇲🇽 Phrasebook' : 'Free translation'}
+            </span>
+          </div>
           <div className="tr-main">
             <p className="tr-es" lang="es-MX">{result.translation}</p>
             <div className="tr-actions">
@@ -196,7 +223,7 @@ export default function Translate() {
         </article>
       )}
 
-      {!result && !loading && available !== false && (
+      {!result && !loading && (
         <section>
           <h2 className="small-head">Try one</h2>
           <ul className="word-chips">
@@ -234,7 +261,11 @@ export default function Translate() {
         </section>
       )}
 
-      <p className="credits">Translations are written by Claude, an AI. They are usually natural, but double-check anything important.</p>
+      <p className="credits">
+        {available
+          ? 'Translations are written by Claude, an AI. They are usually natural, but double-check anything important.'
+          : 'Free translations: everyday phrases come from our Mexican phrasebook; everything else from MyMemory machine translation, adjusted to Mexican Spanish. Machine translation can be stiff or wrong, so double-check anything important.'}
+      </p>
     </div>
   )
 }
