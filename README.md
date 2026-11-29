@@ -8,7 +8,7 @@ A website for learning **Mexican Spanish**: the Spanish people actually speak in
 |---|---|
 | **Aprender** | 6 units / 14 lessons: greetings, the taquería, family, getting around the city, Mexican slang, numbers and the mercado. Each lesson mixes new-word cards, multiple choice, typing, listening and sentence-building. |
 | **Repasar** | Flashcards with spaced repetition ([FSRS](https://github.com/open-spaced-repetition/ts-fsrs), the algorithm Anki uses). Words from finished lessons are added automatically. |
-| **Diccionario** | Spanish ↔ English search with notes on Mexican usage, examples and audio. |
+| **Diccionario** | 14,000 words, searchable in Spanish or English (also finds conjugated forms: *comí* → *comer*). Each word shows its audio, syllables with the stress marked, a “say it like” guide in a Mexican accent, its meanings with Mexican ones flagged 🇲🇽, and real example sentences. |
 | **Conjugar** | Conjugation tables for 45 common verbs in 6 tenses, Mexican style (*ustedes*, no *vosotros*). Any regular verb can be conjugated too. |
 | **Videos** | Save YouTube videos to study, with Spanish subtitles turned on. |
 
@@ -35,5 +35,8 @@ All course content lives in `src/data/course.ts`. Add a lesson by adding an obje
 - Phone app (the site is already installable; next step is wrapping it with Capacitor for the App Store / Google Play)
 
 ## Credits
+
+Dictionary data: definitions from [Wiktionary](https://en.wiktionary.org) (CC BY-SA), example sentences from [Tatoeba](https://tatoeba.org) (CC BY 2.0 FR), word frequencies from FrequencyWords (CC BY-SA 3.0), all compiled by [doozan/spanish_data](https://github.com/doozan/spanish_data). Rebuild it with `python3 scripts/build_dictionary.py /path/to/spanish_data`.
+
 
 Course structure (units → lessons → words and phrases) is inspired by [LibreLingo](https://github.com/LibreLingo/LibreLingo). All lesson content and code here is original.

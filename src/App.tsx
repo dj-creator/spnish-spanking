@@ -22,6 +22,7 @@ export default function App() {
           <Route path="leccion/:id" element={<LessonRoute />} />
           <Route path="repasar" element={<Review />} />
           <Route path="diccionario" element={<Dictionary />} />
+          <Route path="diccionario/:word" element={<Dictionary />} />
           <Route path="conjugar" element={<Conjugate />} />
           <Route path="conjugar/:verb" element={<Conjugate />} />
           <Route path="videos" element={<Videos />} />

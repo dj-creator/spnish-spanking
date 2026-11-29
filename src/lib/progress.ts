@@ -8,11 +8,14 @@ export type Progress = {
   streak: { count: number; lastDay: string | null }
   cards: Record<string, Card> // wordId -> flashcard schedule
   videos: { id: string; title: string; addedAt: string }[]
+  /** Words added to flashcards from the full dictionary (not from a lesson) */
+  extra: Record<string, { es: string; en: string }>
+  recent: string[]
 }
 
 const KEY = 'spnish-spanking:progress:v1'
 
-const empty: Progress = { completed: {}, xp: 0, streak: { count: 0, lastDay: null }, cards: {}, videos: [] }
+const empty: Progress = { completed: {}, xp: 0, streak: { count: 0, lastDay: null }, cards: {}, videos: [], extra: {}, recent: [] }
 
 function load(): Progress {
   try {
@@ -98,9 +101,18 @@ export function reviewCard(wordId: string, grade: Grade) {
   })
 }
 
-export function addToFlashcards(wordId: string) {
+export function addToFlashcards(wordId: string, word?: { es: string; en: string }) {
   if (state.cards[wordId]) return
-  save({ ...state, cards: { ...state.cards, [wordId]: createEmptyCard(new Date()) } })
+  save({
+    ...state,
+    cards: { ...state.cards, [wordId]: createEmptyCard(new Date()) },
+    extra: word ? { ...state.extra, [wordId]: word } : state.extra,
+  })
+}
+
+export function rememberSearch(word: string) {
+  const recent = [word, ...state.recent.filter((w) => w !== word)].slice(0, 12)
+  if (recent.join() !== state.recent.join()) save({ ...state, recent })
 }
 
 export function addVideo(id: string, title: string) {

@@ -12,7 +12,9 @@ export default function Review() {
   const due = dueCards()
   const total = Object.keys(p.cards).length
   const currentId = due[0]
-  const word = allWords.find((w) => w.id === currentId)
+  const word: { id: string; es: string; en: string; mx?: string } | undefined =
+    allWords.find((w) => w.id === currentId) ??
+    (currentId && p.extra[currentId] ? { id: currentId, ...p.extra[currentId] } : undefined)
 
   if (total === 0) {
     return (
