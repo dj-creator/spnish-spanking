@@ -974,3 +974,22 @@ form.row .search { flex: 1; margin-bottom: 0; }
 .quiz-done p { margin: 0; }
 .missed { display: grid; gap: 8px; justify-items: center; }
 .missed .word-chips { justify-content: center; }
+
+/* ---------- Deleting recents ---------- */
+.section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.section-head .small-head { margin: 0; }
+.chip-with-remove { display: inline-flex; align-items: center; border: 2px solid var(--line); border-radius: 999px; background: var(--surface); }
+.chip-with-remove .word-chip { border: none; padding-right: 4px; }
+.chip-remove, .remove-btn {
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  flex: none;
+}
+.chip-remove:hover, .remove-btn:hover { color: var(--bad-ink); background: var(--bad-bg); }
+.tr-history-row .link-row { flex: 1; }

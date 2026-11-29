@@ -124,6 +124,14 @@ export function removeVideo(id: string) {
   save({ ...state, videos: state.videos.filter((v) => v.id !== id) })
 }
 
+export function removeRecent(word: string) {
+  save({ ...state, recent: state.recent.filter((w) => w !== word) })
+}
+
+export function clearRecent() {
+  save({ ...state, recent: [] })
+}
+
 export function addXp(points: number) {
   save({ ...state, xp: state.xp + points, streak: bumpStreak(state.streak) })
 }

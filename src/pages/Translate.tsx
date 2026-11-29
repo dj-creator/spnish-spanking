@@ -256,7 +256,18 @@ export default function Translate() {
 
       {history.length > 0 && (
         <section className="tr-history">
-          <h2 className="small-head">Recientes</h2>
+          <div className="section-head">
+            <h2 className="small-head">Recientes</h2>
+            <button
+              className="link-btn danger"
+              onClick={() => {
+                setHistory([])
+                saveHistory([])
+              }}
+            >
+              Borrar todo
+            </button>
+          </div>
           <ul>
             {history.map((h) => (
               <li key={h.en} className="tr-history-row">
@@ -264,6 +275,18 @@ export default function Translate() {
                 <button className="link-row" onClick={() => setText(h.en)}>
                   <span lang="es-MX" className="tr-h-es">{h.es}</span>
                   <span className="muted">{h.en}</span>
+                </button>
+                <button
+                  className="remove-btn"
+                  onClick={() => {
+                    const next = history.filter((x) => x.en !== h.en)
+                    setHistory(next)
+                    saveHistory(next)
+                  }}
+                  aria-label={`Borrar “${h.en}” de recientes`}
+                  title="Borrar"
+                >
+                  ✕
                 </button>
               </li>
             ))}

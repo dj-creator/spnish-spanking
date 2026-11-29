@@ -4,7 +4,7 @@ import { allWords, findLesson, wordId } from '../data/course'
 import { findVerb } from '../data/verbs'
 import { loadDictionary, matchesWord, search, type DictData, type Hit } from '../lib/dictionary'
 import { pronounce } from '../lib/pronounce'
-import { addToFlashcards, rememberSearch, useProgress } from '../lib/progress'
+import { addToFlashcards, clearRecent, rememberSearch, removeRecent, useProgress } from '../lib/progress'
 import SpeakButton from '../components/SpeakButton'
 
 const STARTERS = ['ahorita', 'camión', 'platicar', 'chido', 'chamba', 'padre', 'güey', 'mande', 'lana', 'antojito']
@@ -80,8 +80,11 @@ export default function Dictionary() {
         <div className="dict-start">
           {p.recent.length > 0 && (
             <section>
-              <h2 className="small-head">Búsquedas recientes</h2>
-              <WordChips words={p.recent} onPick={go} />
+              <div className="section-head">
+                <h2 className="small-head">Búsquedas recientes</h2>
+                <button className="link-btn danger" onClick={clearRecent}>Borrar todo</button>
+              </div>
+              <WordChips words={p.recent} onPick={go} onRemove={removeRecent} />
             </section>
           )}
           <section>
@@ -140,14 +143,19 @@ export default function Dictionary() {
   )
 }
 
-function WordChips({ words, onPick }: { words: string[]; onPick: (w: string) => void }) {
+function WordChips({ words, onPick, onRemove }: { words: string[]; onPick: (w: string) => void; onRemove?: (w: string) => void }) {
   return (
     <ul className="word-chips">
       {words.map((w) => (
-        <li key={w}>
+        <li key={w} className={onRemove ? 'chip-with-remove' : undefined}>
           <button className="word-chip" lang="es-MX" onClick={() => onPick(w)}>
             {w}
           </button>
+          {onRemove && (
+            <button className="chip-remove" onClick={() => onRemove(w)} aria-label={`Borrar ${w} de recientes`} title="Borrar">
+              ✕
+            </button>
+          )}
         </li>
       ))}
     </ul>

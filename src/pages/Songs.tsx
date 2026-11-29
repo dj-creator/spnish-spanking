@@ -97,6 +97,14 @@ function SongSearch() {
     upsertSaved({ id: s.id, fav: !s.fav }, false)
     setSaved(loadSaved())
   }
+  const removeSaved = (s: Saved) => {
+    storeSaved(loadSaved().filter((x) => x.id !== s.id))
+    setSaved(loadSaved())
+  }
+  const clearRecent = () => {
+    storeSaved(loadSaved().filter((x) => x.fav))
+    setSaved(loadSaved())
+  }
   const favorites = saved.filter((s) => s.fav)
   const recent = saved.filter((s) => !s.fav)
 
@@ -177,8 +185,11 @@ function SongSearch() {
           )}
           {recent.length > 0 && (
             <section>
-              <h2 className="small-head">Recientes</h2>
-              <SavedList songs={recent} onToggle={toggleFav} />
+              <div className="section-head">
+                <h2 className="small-head">Recientes</h2>
+                <button className="link-btn danger" onClick={clearRecent}>Borrar recientes</button>
+              </div>
+              <SavedList songs={recent} onToggle={toggleFav} onRemove={removeSaved} />
             </section>
           )}
           <section>
@@ -203,7 +214,7 @@ function SongSearch() {
   )
 }
 
-function SavedList({ songs, onToggle }: { songs: Saved[]; onToggle: (s: Saved) => void }) {
+function SavedList({ songs, onToggle, onRemove }: { songs: Saved[]; onToggle: (s: Saved) => void; onRemove?: (s: Saved) => void }) {
   return (
     <ul className="song-list">
       {songs.map((s) => (
@@ -219,6 +230,11 @@ function SavedList({ songs, onToggle }: { songs: Saved[]; onToggle: (s: Saved) =
             </span>
           </Link>
           <Star on={!!s.fav} onToggle={() => onToggle(s)} label={s.title} />
+          {onRemove && (
+            <button type="button" className="remove-btn" onClick={() => onRemove(s)} aria-label={`Quitar ${s.title} de recientes`} title="Quitar">
+              ✕
+            </button>
+          )}
         </li>
       ))}
     </ul>
@@ -274,9 +290,10 @@ function SongPlayer({ id }: { id: number }) {
     if (song) upsertSaved({ id, title: song.trackName, artist: song.artistName, videoId, offset })
   }, [song, id, videoId, offset])
 
-  // Create the YouTube player once we have a video.
+  // Create the YouTube player once we have a video and the page (with its video box) has loaded.
+  const songLoaded = !!song
   useEffect(() => {
-    if (!videoId || !holderRef.current) return
+    if (!videoId || !songLoaded || !holderRef.current) return
     let cancelled = false
     const mount = document.createElement('div')
     holderRef.current.replaceChildren(mount)
@@ -301,7 +318,7 @@ function SongPlayer({ id }: { id: number }) {
       playerRef.current?.destroy()
       playerRef.current = null
     }
-  }, [videoId])
+  }, [videoId, songLoaded])
 
   // Follow the song's clock.
   useEffect(() => {
@@ -502,6 +519,7 @@ function SongPlayer({ id }: { id: number }) {
               }
               setLinkError('')
               setVideoId(vid)
+              upsertSaved({ id, videoId: vid }, false)
             }}
           >
             <input className="search" id="song-link" placeholder="https://youtu.be/…" value={link} onChange={(e) => setLink(e.target.value)} aria-label="YouTube link" />
