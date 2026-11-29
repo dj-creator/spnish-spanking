@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import SpeakButton from '../components/SpeakButton'
 import { speak } from '../lib/speech'
 import { freeTranslate } from '../lib/freeTranslate'
@@ -64,7 +64,8 @@ function saveHistory(items: HistoryItem[]) {
 }
 
 export default function Translate() {
-  const [text, setText] = useState('')
+  const [params, setParams] = useSearchParams()
+  const [text, setText] = useState(params.get('q') ?? '')
   const [result, setResult] = useState<Result | null>(null)
   const [source, setSource] = useState('')
   const [loading, setLoading] = useState(false)
@@ -79,6 +80,15 @@ export default function Translate() {
       .then((d) => setAvailable(!!d.translator))
       .catch(() => setAvailable(false))
   }, [])
+
+  // Arriving from the dictionary with ?q=…: translate it once we know which engine to use.
+  useEffect(() => {
+    const q = params.get('q')
+    if (q && available !== null) {
+      setParams({}, { replace: true })
+      translate(q)
+    }
+  }, [available]) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function translate(input: string) {
     const q = input.trim()

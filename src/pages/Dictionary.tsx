@@ -31,6 +31,8 @@ export default function Dictionary() {
     setQ(param ?? '')
   }, [param])
 
+  // Two or more words with no exact entry (or four or more words) is a sentence: send it to the translator.
+  const wordCount = q.trim().split(/\s+/).filter(Boolean).length
   const hits: Hit[] = useMemo(() => (dict && q.trim() ? search(dict, q) : []), [dict, q])
   // Show the word from the address when the box still holds it; otherwise the best live match.
   const selected: Hit | undefined =
@@ -39,6 +41,8 @@ export default function Dictionary() {
   useEffect(() => {
     if (selected && param) rememberSearch(selected.word)
   }, [selected?.word, param]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const isSentence = !!q.trim() && (wordCount >= 4 || (wordCount >= 2 && !!dict && !hits.some((h) => h.how === 'exact')))
 
   function go(word: string) {
     navigate(`/diccionario/${encodeURIComponent(word)}`)
@@ -87,7 +91,16 @@ export default function Dictionary() {
         </div>
       )}
 
-      {dict && q.trim() && hits.length === 0 && (
+      {isSentence && (
+        <Link className="card to-translator" to={`/traductor?q=${encodeURIComponent(q.trim())}`}>
+          <span>
+            💬 This looks like a sentence. <strong>Translate it into Mexican Spanish</strong>
+          </span>
+          <span aria-hidden="true">→</span>
+        </Link>
+      )}
+
+      {dict && q.trim() && hits.length === 0 && !isSentence && (
         <div className="card">
           <p>No encontramos “{q}”. Check the spelling, or try the English word.</p>
           {/(ar|er|ir)$/.test(q.trim()) && (
