@@ -907,3 +907,41 @@ form.row .search { flex: 1; margin-bottom: 0; }
 .plain-line { margin-bottom: 8px; }
 .plain-line p { margin: 0; }
 .plain-line .lyric-en { font-weight: 400; }
+
+/* ---------- Favorites & song quiz ---------- */
+.saved-row { display: flex; align-items: center; gap: 6px; }
+.saved-row .song-row { flex: 1; min-width: 0; }
+.star {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: none;
+  background: none;
+  font-size: 1.6rem;
+  line-height: 1;
+  color: var(--muted);
+  border-radius: 50%;
+}
+.star:hover { background: var(--surface-2); }
+.star.on { color: var(--amarillo); }
+.song-title-row { display: flex; align-items: center; gap: 6px; }
+.song-title-row h1 { min-width: 0; }
+.quiz-btn { margin-bottom: 16px; }
+.song-ended { border-color: var(--verde); display: grid; gap: 10px; }
+.song-ended p { margin: 0; }
+.quiz { display: grid; gap: 14px; border-top: 6px solid var(--morado); }
+.quiz-top { display: flex; justify-content: space-between; align-items: center; }
+.quiz-line { font-size: 1.25rem; font-weight: 800; margin: 0; overflow-wrap: anywhere; }
+.quiz-context { margin: 0; font-style: italic; }
+.blank { display: inline-block; min-width: 4ch; padding: 0 4px; border-bottom: 3px solid var(--morado); color: var(--morado); }
+.blank.ok { color: var(--ok-ink); border-color: var(--ok-ink); }
+.blank.bad { color: var(--bad-ink); border-color: var(--bad-ink); }
+.quiz-feedback { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 12px 14px; border-radius: 12px; }
+.quiz-feedback.correct { background: var(--ok-bg); color: var(--ok-ink); }
+.quiz-feedback.wrong { background: var(--bad-bg); color: var(--bad-ink); }
+.quiz-feedback .btn { margin-left: auto; }
+.quiz-done { text-align: center; justify-items: center; }
+.quiz-done h2 { margin: 0; }
+.quiz-done p { margin: 0; }
+.missed { display: grid; gap: 8px; justify-items: center; }
+.missed .word-chips { justify-content: center; }

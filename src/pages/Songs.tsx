@@ -6,11 +6,14 @@ import { toEnglish } from '../lib/freeTranslate'
 import { loadDictionary, type DictData } from '../lib/dictionary'
 import { speak } from '../lib/speech'
 import SpeakButton from '../components/SpeakButton'
+import { buildSongQuiz, type QuizQuestion } from '../lib/songQuiz'
+import { addToFlashcards, addXp } from '../lib/progress'
+import { wordId } from '../data/course'
 
 // Artists to get started (Mexican and Mexico-loved). Search only: the lyrics come from LRCLIB.
 const STARTERS = ['Natalia Lafourcade', 'Juan Gabriel', 'Café Tacvba', 'Vicente Fernández', 'Maná', 'Luis Miguel', 'Carin León', 'Julieta Venegas', 'Los Ángeles Azules', 'Selena']
 
-type Saved = { id: number; title: string; artist: string; videoId?: string; offset: number }
+type Saved = { id: number; title: string; artist: string; videoId?: string; offset: number; fav?: boolean; best?: number }
 const SAVED_KEY = 'spnish-spanking:songs:v1'
 
 function loadSaved(): Saved[] {
@@ -43,9 +46,36 @@ function writePref(key: string, value: unknown) {
   }
 }
 
-function upsertSaved(song: Saved) {
-  const list = [song, ...loadSaved().filter((s) => s.id !== song.id)].slice(0, 30)
-  storeSaved(list)
+/** Save or update a song, keeping its star and best score. Starred songs are never dropped. */
+function upsertSaved(song: Partial<Saved> & { id: number }, moveToTop = true) {
+  const all = loadSaved()
+  const old = all.find((s) => s.id === song.id)
+  const merged = { offset: 0, title: '', artist: '', ...old, ...song } as Saved
+  const rest = all.filter((s) => s.id !== song.id)
+  const list = moveToTop ? [merged, ...rest] : all.map((s) => (s.id === song.id ? merged : s))
+  if (!old && !moveToTop) list.unshift(merged)
+  const favs = list.filter((s) => s.fav)
+  const others = list.filter((s) => !s.fav).slice(0, 30)
+  storeSaved(list.filter((s) => favs.includes(s) || others.includes(s)))
+}
+
+function Star({ on, onToggle, label }: { on: boolean; onToggle: () => void; label: string }) {
+  return (
+    <button
+      type="button"
+      className={`star ${on ? 'on' : ''}`}
+      aria-pressed={on}
+      aria-label={on ? `Quitar ${label} de favoritas` : `Añadir ${label} a favoritas`}
+      title={on ? 'Quitar de favoritas' : 'Añadir a favoritas'}
+      onClick={(e) => {
+        e.preventDefault()
+        e.stopPropagation()
+        onToggle()
+      }}
+    >
+      {on ? '★' : '☆'}
+    </button>
+  )
 }
 
 export default function Songs() {
@@ -61,7 +91,13 @@ function SongSearch() {
   const [results, setResults] = useState<LyricsResult[] | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const saved = useMemo(loadSaved, [])
+  const [saved, setSaved] = useState<Saved[]>(loadSaved)
+  const toggleFav = (s: Saved) => {
+    upsertSaved({ id: s.id, fav: !s.fav }, false)
+    setSaved(loadSaved())
+  }
+  const favorites = saved.filter((s) => s.fav)
+  const recent = saved.filter((s) => !s.fav)
 
   async function run(query: string) {
     const term = query.trim()
@@ -132,22 +168,16 @@ function SongSearch() {
 
       {!results && !loading && (
         <div className="dict-start">
-          {saved.length > 0 && (
+          {favorites.length > 0 && (
             <section>
-              <h2 className="small-head">Tus canciones</h2>
-              <ul className="song-list">
-                {saved.map((s) => (
-                  <li key={s.id}>
-                    <Link className="song-row" to={`/canciones/${s.id}`}>
-                      <span className="song-icon" aria-hidden="true">{s.videoId ? '▶️' : '🎵'}</span>
-                      <span className="song-meta">
-                        <strong>{s.title}</strong>
-                        <span className="muted">{s.artist}</span>
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+              <h2 className="small-head">⭐ Favoritas</h2>
+              <SavedList songs={favorites} onToggle={toggleFav} />
+            </section>
+          )}
+          {recent.length > 0 && (
+            <section>
+              <h2 className="small-head">Recientes</h2>
+              <SavedList songs={recent} onToggle={toggleFav} />
             </section>
           )}
           <section>
@@ -169,6 +199,28 @@ function SongSearch() {
         Lyrics from <a href="https://lrclib.net" target="_blank" rel="noreferrer">LRCLIB</a>, an open lyrics database. Music plays from YouTube.
       </p>
     </div>
+  )
+}
+
+function SavedList({ songs, onToggle }: { songs: Saved[]; onToggle: (s: Saved) => void }) {
+  return (
+    <ul className="song-list">
+      {songs.map((s) => (
+        <li key={s.id} className="saved-row">
+          <Link className="song-row" to={`/canciones/${s.id}`}>
+            <span className="song-icon" aria-hidden="true">{s.videoId ? '▶️' : '🎵'}</span>
+            <span className="song-meta">
+              <strong>{s.title}</strong>
+              <span className="muted">
+                {s.artist}
+                {s.best !== undefined ? ` · Quiz: ${s.best}%` : ''}
+              </span>
+            </span>
+          </Link>
+          <Star on={!!s.fav} onToggle={() => onToggle(s)} label={s.title} />
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -199,6 +251,12 @@ function SongPlayer({ id }: { id: number }) {
   const holderRef = useRef<HTMLDivElement | null>(null)
   const listRef = useRef<HTMLOListElement | null>(null)
   const pending = useRef(new Set<string>())
+  const [fav, setFav] = useState(!!savedEntry?.fav)
+  const [best, setBest] = useState<number | undefined>(savedEntry?.best)
+  const [ended, setEnded] = useState(false)
+  const [quiz, setQuiz] = useState<QuizQuestion[] | null>(null)
+  const quizRef = useRef<HTMLDivElement | null>(null)
+  const [noQuiz, setNoQuiz] = useState(false)
 
   useEffect(() => {
     getLyrics(id)
@@ -227,7 +285,13 @@ function SongPlayer({ id }: { id: number }) {
         playerRef.current = new YT.Player(mount, {
           videoId,
           playerVars: { playsinline: 1, rel: 0, modestbranding: 1, cc_load_policy: 0 },
-          events: { onStateChange: (e) => setPlaying(e.data === 1) },
+          events: {
+            onStateChange: (e) => {
+              setPlaying(e.data === 1)
+              if (e.data === 0) setEnded(true) // 0 = the video finished
+              if (e.data === 1) setEnded(false)
+            },
+          },
         })
       })
       .catch((e) => setLinkError(e.message))
@@ -328,6 +392,19 @@ function SongPlayer({ id }: { id: number }) {
     return <p className="lyric-en" lang="en">{en === undefined ? '…' : en || '(no translation for this line)'}</p>
   }
 
+  function startQuiz() {
+    if (!dict || !song) return
+    const qs = buildSongQuiz(texts, english, dict)
+    if (qs.length === 0) {
+      setNoQuiz(true)
+      return
+    }
+    playerRef.current?.pauseVideo()
+    setEnded(false)
+    setQuiz(qs)
+    setTimeout(() => quizRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+  }
+
   function seekToLine(i: number) {
     const p = playerRef.current
     if (!p) return
@@ -351,12 +428,56 @@ function SongPlayer({ id }: { id: number }) {
     <div className="song-player">
       <Link to="/canciones" className="back-link">← Canciones</Link>
       <header className="song-head">
-        <h1>{song.trackName}</h1>
+        <div className="song-title-row">
+          <h1>{song.trackName}</h1>
+          <Star
+            on={fav}
+            label={song.trackName}
+            onToggle={() => {
+              upsertSaved({ id, fav: !fav }, false)
+              setFav(!fav)
+            }}
+          />
+        </div>
         <p className="muted">
           {song.artistName}
           {song.albumName ? ` · ${song.albumName}` : ''}
         </p>
+        {dict && !quiz && (
+          <button className="btn quiz-btn" onClick={startQuiz}>
+            📝 Quiz de esta canción{best !== undefined ? ` · mejor: ${best}%` : ''}
+          </button>
+        )}
       </header>
+
+      {noQuiz && <p className="card">This song is too short to make a quiz from.</p>}
+
+      {ended && !quiz && dict && (
+        <div className="card song-ended">
+          <p>
+            <strong>🎉 ¡Terminó la canción!</strong> How much did you catch?
+          </p>
+          <div className="row">
+            <button className="btn btn-primary" onClick={startQuiz}>📝 Tomar el quiz</button>
+            <button className="btn" onClick={() => setEnded(false)}>Ahora no</button>
+          </div>
+        </div>
+      )}
+
+      {quiz && (
+        <div ref={quizRef}>
+          <SongQuiz
+            questions={quiz}
+            onFinish={(pct) => {
+              const newBest = Math.max(pct, best ?? 0)
+              setBest(newBest)
+              upsertSaved({ id, best: newBest }, false)
+            }}
+            onRetry={startQuiz}
+            onClose={() => setQuiz(null)}
+          />
+        </div>
+      )}
 
       {!videoId ? (
         <section className="card add-video">
@@ -519,5 +640,168 @@ function WordSheet({ word, dict, onClose }: { word: string; dict: DictData | nul
         </Link>
       )}
     </div>
+  )
+}
+
+/* ---------------- Quiz ---------------- */
+
+function SongQuiz({
+  questions,
+  onFinish,
+  onRetry,
+  onClose,
+}: {
+  questions: QuizQuestion[]
+  onFinish: (percent: number) => void
+  onRetry: () => void
+  onClose: () => void
+}) {
+  const [i, setI] = useState(0)
+  const [chosen, setChosen] = useState<string | null>(null)
+  const [right, setRight] = useState(0)
+  const [missed, setMissed] = useState<{ es: string; en: string }[]>([])
+  const [done, setDone] = useState(false)
+  const [added, setAdded] = useState(false)
+
+  if (done) {
+    const pct = Math.round((right / questions.length) * 100)
+    return (
+      <section className="card quiz quiz-done" aria-live="polite">
+        <div className="finish-emoji" aria-hidden="true">{pct >= 80 ? '🏆' : pct >= 50 ? '🎶' : '💪'}</div>
+        <h2>
+          {right} / {questions.length} · {pct}%
+        </h2>
+        <p>{pct >= 80 ? '¡Qué padre! You really know this song.' : pct >= 50 ? '¡Bien! Listen once more and try again.' : 'Keep listening. Every replay helps.'}</p>
+        <p className="muted">+{right * 3} ⭐</p>
+        {missed.length > 0 && (
+          <div className="missed">
+            <p className="small-head">Palabras para repasar</p>
+            <ul className="word-chips">
+              {missed.map((m) => (
+                <li key={m.es} className="chip-static">
+                  <span lang="es">{m.es}</span> <span className="muted">{m.en}</span>
+                </li>
+              ))}
+            </ul>
+            <button
+              className="btn"
+              disabled={added}
+              onClick={() => {
+                for (const m of missed) addToFlashcards(wordId({ es: m.es, en: m.en }), m)
+                setAdded(true)
+              }}
+            >
+              {added ? '✓ Añadidas a tus tarjetas' : '+ Añadir a tarjetas'}
+            </button>
+          </div>
+        )}
+        <div className="row center-row">
+          <button className="btn btn-primary" onClick={onRetry}>Otra vez</button>
+          <button className="btn" onClick={onClose}>Cerrar</button>
+        </div>
+      </section>
+    )
+  }
+
+  const q = questions[i]
+  const correct = chosen !== null && chosen === q.answer
+
+  function choose(opt: string) {
+    if (chosen !== null) return
+    setChosen(opt)
+    const ok = opt === q.answer
+    if (ok) setRight((r) => r + 1)
+    if (!ok && (q.kind === 'blank' || q.kind === 'meaning') && q.lemma) {
+      const en = q.kind === 'meaning' ? q.answer : q.meaning ?? ''
+      setMissed((m) => (m.some((x) => x.es === q.lemma) ? m : [...m, { es: q.lemma!, en }]))
+    }
+    speak(q.kind === 'next' ? q.answer : q.line)
+  }
+
+  function next() {
+    if (i + 1 >= questions.length) {
+      const finalRight = right
+      const pct = Math.round((finalRight / questions.length) * 100)
+      addXp(finalRight * 3)
+      onFinish(pct)
+      setDone(true)
+    } else {
+      setI(i + 1)
+      setChosen(null)
+    }
+  }
+
+  const prompt =
+    q.kind === 'blank' ? (
+      <>
+        <p className="eyebrow">Completa la letra</p>
+        <p className="quiz-line" lang="es">
+          {q.before}
+          <span className={`blank ${chosen ? (correct ? 'ok' : 'bad') : ''}`}>{chosen ? q.answer : '_____'}</span>
+          {q.after}
+        </p>
+      </>
+    ) : q.kind === 'meaning' ? (
+      <>
+        <p className="eyebrow">¿Qué significa?</p>
+        <div className="prompt-row">
+          <h2 lang="es">{q.word}</h2>
+          <SpeakButton text={q.word} />
+        </div>
+        <p className="muted quiz-context" lang="es">“{q.line}”</p>
+      </>
+    ) : q.kind === 'next' ? (
+      <>
+        <p className="eyebrow">¿Qué sigue en la canción?</p>
+        <p className="quiz-line" lang="es">{q.line} …</p>
+      </>
+    ) : (
+      <>
+        <p className="eyebrow">¿Qué quiere decir?</p>
+        <div className="prompt-row">
+          <p className="quiz-line" lang="es">{q.line}</p>
+          <SpeakButton text={q.line} />
+        </div>
+      </>
+    )
+
+  return (
+    <section className="card quiz" aria-label="Song quiz">
+      <div className="quiz-top">
+        <span className="muted">
+          Pregunta {i + 1} de {questions.length}
+        </span>
+        <button className="icon-btn" onClick={onClose} aria-label="Close quiz">✕</button>
+      </div>
+      <div className="bar" aria-hidden="true">
+        <div className="bar-fill" style={{ width: `${(i / questions.length) * 100}%` }} />
+      </div>
+      {prompt}
+      <div className="options">
+        {q.options.map((o) => (
+          <button
+            key={o}
+            className={`option ${chosen ? (o === q.answer ? 'right' : o === chosen ? 'wrong' : '') : ''}`}
+            disabled={chosen !== null}
+            lang={q.kind === 'meaning' || q.kind === 'translate' ? 'en' : 'es'}
+            onClick={() => choose(o)}
+          >
+            {o}
+          </button>
+        ))}
+      </div>
+      {chosen !== null && (
+        <div className={`quiz-feedback ${correct ? 'correct' : 'wrong'}`}>
+          <strong>{correct ? '¡Muy bien!' : 'Casi.'}</strong>
+          {!correct && <span> The answer is <em>{q.answer}</em>.</span>}
+          {q.kind === 'blank' && q.meaning && (
+            <span className="muted"> · {q.answer}: {q.meaning}</span>
+          )}
+          <button className="btn btn-primary" onClick={next} autoFocus>
+            {i + 1 >= questions.length ? 'Ver resultado' : 'Siguiente'}
+          </button>
+        </div>
+      )}
+    </section>
   )
 }

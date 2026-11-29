@@ -56,7 +56,7 @@ SKIP_GLOSS = re.compile(r'^(plural of|feminine (singular |plural )?of|masculine 
                         r'alternative (form|spelling) of|obsolete|archaic|misspelling of|'
                         r'(first|second|third)-person|.*participle of)', re.I)
 SPAIN_ONLY = re.compile(r'^(Spain)(,|$)')
-LATAM = re.compile(r'Mexico|Latin America|Central America|North America', re.I)
+LATAM = re.compile(r'Latin America', re.I)
 
 
 def gloss_rank(g):
@@ -65,18 +65,23 @@ def gloss_rank(g):
         return 5  # keep crude senses, but never first
     if 'Mexico' in q:
         return 0
-    if not q or LATAM.search(q):
+    if LATAM.search(q) and not SPAIN_ONLY.search(q):
+        return 0.5  # Latin American meanings before general ones on a Mexican Spanish site
+    if not q:
         return 1
     if re.search(r'colloquial|informal|figurative|by extension', q):
         return 2
     if SPAIN_ONLY.search(q) or re.search(r'vulgar|rare|dated|archaic|obsolete|slang', q):
         return 4
-    return 3
+    return 1  # topic labels (anatomy, transitive…) are not a reason to demote a meaning
 
 
 def clean(t):
     t = t.replace('"', '')
     t = re.sub(r'\s*\(#[^)]*\)?', '', t).strip()
+    while t.count(')') > t.count('(') and ')' in t:
+        i = t.rfind(')')
+        t = (t[:i] + t[i + 1:]).strip()
     return t if len(t) <= 160 else t[:157].rsplit(' ', 1)[0] + '…'
 
 

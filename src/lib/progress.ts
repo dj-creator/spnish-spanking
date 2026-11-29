@@ -124,6 +124,10 @@ export function removeVideo(id: string) {
   save({ ...state, videos: state.videos.filter((v) => v.id !== id) })
 }
 
+export function addXp(points: number) {
+  save({ ...state, xp: state.xp + points, streak: bumpStreak(state.streak) })
+}
+
 export function resetProgress() {
   save(empty)
 }
